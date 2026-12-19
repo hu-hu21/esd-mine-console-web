@@ -76,7 +76,8 @@
 | `打开管理台.bat` | Windows 双击启动 |
 | `screenshots/` | 七个页面的视觉预览 |
 
-## 六、仓库地址
+## 六、仓库与在线预览
 
-https://github.com/hu-hu21/esd-mine-console-web
+- 仓库：https://github.com/hu-hu21/esd-mine-console-web
+- 在线预览：https://hu-hu21.github.io/esd-mine-console-web/
 
