@@ -1,0 +1,23 @@
+# 本地运行与测试产物
+.edge-cdp/
+logs/
+_tmp/
+_*.txt
+_*.json
+_*.js
+_cdp_test.mjs
+
+# 本地模型网关（未纳入前端演示仓库）
+server.py
+
+# 内部会议材料
+会议材料/
+build_meeting_xlsx.py
+
+# 测试过程截图（预览图保留在 screenshots/）
+test-*.png
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

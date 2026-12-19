@@ -1,0 +1,1859 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>矿策 · 矿山智能评审管理台</title>
+<style>
+:root{
+  --bg:#f4f1e9;
+  --panel:#fffdf9;
+  --panel-2:#faf7ef;
+  --ink:#1e2b26;
+  --ink-2:#46544d;
+  --muted:#7d8a83;
+  --line:#e5dfd2;
+  --line-2:#efeade;
+  --forest:#123b31;
+  --forest-2:#0b241e;
+  --forest-3:#1c5747;
+  --copper:#b96f32;
+  --copper-2:#94531f;
+  --copper-soft:#f6e8da;
+  --ok:#1f7a5c;
+  --ok-soft:#e3f2ea;
+  --warn:#a86a12;
+  --warn-soft:#fbf0d9;
+  --danger:#b0453c;
+  --danger-soft:#fbe7e4;
+  --info:#3f6f8f;
+  --info-soft:#e8f0f5;
+  --slate-soft:#eef0ee;
+  --radius:16px;
+  --shadow:0 1px 2px rgba(31,43,37,.04), 0 8px 24px -18px rgba(31,43,37,.3);
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font:14px/1.55 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+svg{display:block}
+a{color:inherit}
+::selection{background:#ead7bd}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:#d4cbb9;border-radius:10px;border:2px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- shell ---------- */
+.rail{
+  position:fixed;inset:0 auto 0 0;width:248px;z-index:40;
+  background:
+    radial-gradient(120% 70% at 0% 0%, rgba(185,111,50,.18), transparent 55%),
+    linear-gradient(180deg,#123b31 0%,#0b241e 100%);
+  color:#d7e2dc;display:flex;flex-direction:column;padding:22px 16px 16px;
+}
+.brand{display:flex;gap:12px;align-items:center;padding:6px 8px 20px}
+.brand-mark{
+  width:40px;height:40px;border-radius:12px;flex:0 0 auto;
+  background:linear-gradient(135deg,#d08a4d,#a35c26);
+  display:grid;place-items:center;color:#fff8ef;
+  box-shadow:0 6px 18px -8px rgba(0,0,0,.6);
+}
+.brand-mark svg{width:23px;height:23px}
+.brand-name{font-size:19px;font-weight:700;letter-spacing:2px;color:#f4efe4}
+.brand-sub{font-size:10.5px;color:#8fa79d;letter-spacing:1.4px;margin-top:2px;white-space:nowrap}
+.nav-label{font-size:10px;letter-spacing:2px;color:#6f8b80;padding:10px 12px 7px}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav-item{
+  display:flex;align-items:center;gap:11px;padding:10px 12px;border:0;
+  background:transparent;color:#a9bcb4;border-radius:10px;text-align:left;
+  position:relative;transition:.18s;width:100%;font-size:13px;
+}
+.nav-item svg{width:19px;height:19px;opacity:.85;flex:0 0 auto}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#e9f0ec}
+.nav-item.active{background:linear-gradient(90deg,rgba(201,128,69,.24),rgba(201,128,69,.05));color:#f7ead9}
+.nav-item.active::before{content:"";position:absolute;left:-16px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--copper)}
+.nav-badge{margin-left:auto;font-size:10px;background:rgba(201,128,69,.92);color:#1c120a;padding:1px 7px;border-radius:20px;font-weight:700;line-height:1.6}
+.rail-foot{margin-top:auto;padding:14px 10px 4px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#8ea399;line-height:1.9}
+.rail-foot b{color:#cfded6;font-weight:600}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#57c796;box-shadow:0 0 0 0 rgba(87,199,150,.5);animation:pulse 2.4s infinite;margin-right:6px;vertical-align:1px}
+.live-dot.warn{background:#d7a14f;box-shadow:0 0 0 0 rgba(215,161,79,.4)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(87,199,150,.4)}70%{box-shadow:0 0 0 7px rgba(87,199,150,0)}100%{box-shadow:0 0 0 0 rgba(87,199,150,0)}}
+
+.stage{margin-left:248px;min-height:100vh}
+.topbar{
+  position:sticky;top:0;z-index:30;height:64px;display:flex;align-items:center;gap:16px;
+  padding:0 32px;background:rgba(244,241,233,.9);backdrop-filter:blur(10px);
+  border-bottom:1px solid rgba(229,223,210,.9);
+}
+.crumb{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.crumb strong{color:var(--ink);font-weight:600}
+.crumb .sep{opacity:.5}
+.top-actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+.demo-badge{font-size:10.5px;letter-spacing:.8px;color:#8a5a20;background:#f8ead4;border:1px solid #ecd3ac;padding:4px 9px;border-radius:20px;white-space:nowrap}
+.icon-btn{
+  width:36px;height:36px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink-2);display:grid;place-items:center;position:relative;
+  transition:.16s;
+}
+.icon-btn:hover{border-color:#cfc7b5;background:#fffefb}
+.icon-btn svg{width:17px;height:17px}
+.icon-btn .dot{position:absolute;top:8px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--copper)}
+.account-btn{display:flex;align-items:center;gap:9px;padding:5px 10px 5px 6px;border-radius:12px;border:1px solid var(--line);background:var(--panel);transition:.16s}
+.account-btn:hover{border-color:#cfc7b5}
+.avatar{width:28px;height:28px;border-radius:9px;background:var(--forest);color:#f2e7d7;display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 auto}
+.account-meta{text-align:left;line-height:1.3}
+.account-name{display:block;font-size:12.5px;font-weight:600}
+.account-role{display:block;font-size:10px;color:var(--muted)}
+.account-btn svg{width:14px;height:14px;color:var(--muted)}
+
+main{padding:30px 32px 56px;max-width:1500px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin-bottom:20px}
+.page-head h1{margin:0;font-size:27px;letter-spacing:.6px;font-weight:700}
+.page-head p{margin:6px 0 0;color:var(--muted);font-size:12.5px}
+.page-actions{display:flex;gap:10px;flex-wrap:wrap}
+.eyebrow{font-size:10.5px;letter-spacing:2.2px;color:#a07b4e;margin-bottom:8px;font-weight:600}
+
+.hero{
+  position:relative;overflow:hidden;border-radius:20px;padding:28px 30px;
+  background:linear-gradient(120deg,#153e33 0%,#1d5344 55%,#2a6a55 100%);
+  color:#f4efe3;box-shadow:var(--shadow);
+}
+.hero::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(circle at 86% 14%,rgba(201,128,69,.38),transparent 46%),
+             radial-gradient(circle at 70% 120%,rgba(255,255,255,.07),transparent 50%);
+}
+.hero h1{margin:0;font-size:30px;letter-spacing:1px;position:relative;z-index:1}
+.hero .sub{margin:8px 0 0;color:#b8cdc4;font-size:13px;max-width:620px;position:relative;z-index:1}
+.hero .eyebrow{color:#d8b58e;position:relative;z-index:1}
+.hero-actions{position:absolute;right:30px;top:30px;display:flex;gap:10px;z-index:2}
+.hero-actions .btn.ghost{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);color:#f0ece2}
+.hero-actions .btn.ghost:hover{background:rgba(255,255,255,.14)}
+.hero-actions .btn.primary{background:#c98045;border-color:#c98045;color:#23160a}
+
+.status-bar{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.status-chip{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:9px 13px;font-size:12px;color:var(--ink-2);box-shadow:var(--shadow)}
+.status-chip b{font-weight:600;color:var(--ink)}
+.status-chip .mini-dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:20px}
+.kpi{
+  display:block;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 18px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden;transition:.18s;color:var(--ink);
+}
+.kpi:hover{transform:translateY(-2px);border-color:#d7cdb9}
+.kpi-label{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)}
+.kpi-label svg{width:14px;height:14px;color:#b8a98e}
+.kpi-value{display:block;font-size:33px;font-weight:700;letter-spacing:.5px;margin:8px 0 2px;font-variant-numeric:tabular-nums}
+.kpi-foot{display:block;font-size:11.5px;color:var(--muted)}
+.kpi-spark{display:flex;align-items:flex-end;gap:3px;height:30px;position:absolute;right:16px;bottom:15px;opacity:.75}
+.kpi-spark i{width:5px;background:linear-gradient(180deg,#c98045,#e3b98b);border-radius:3px 3px 0 0}
+
+.grid-main{display:grid;grid-template-columns:1.65fr 1fr;gap:16px;margin-top:16px;align-items:start}
+.side-stack{display:grid;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.panel-head{display:flex;align-items:center;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line-2)}
+.panel-title{font-size:14.5px;font-weight:700;letter-spacing:.4px}
+.panel-sub{font-size:11.5px;color:var(--muted);margin-left:auto}
+.panel-body{padding:18px 20px}
+.panel-body.tight{padding:8px}
+
+.skill-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.skill{border:1px solid var(--line-2);border-radius:14px;padding:15px 16px;background:linear-gradient(180deg,#fffdf9,#fbf8f0);display:flex;flex-direction:column;gap:9px;transition:.18s;min-width:0}
+.skill:hover{border-color:#d8cbb4;box-shadow:0 10px 24px -20px rgba(31,43,37,.5)}
+.skill-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.skill-code{font-size:10px;letter-spacing:1.4px;color:var(--muted);font-weight:600}
+.skill h3{margin:0;font-size:15px;letter-spacing:.2px}
+.skill p{margin:0;font-size:11.5px;color:var(--muted);min-height:35px;line-height:1.55}
+.skill-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:3px;margin-top:auto}
+.skill-foot .small{font-size:11px;color:var(--muted)}
+.tag-row{display:flex;flex-wrap:wrap;gap:4px}
+
+.assembly{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line)}
+.assembly-label{font-size:11px;color:var(--muted);letter-spacing:.5px}
+.assembly-note{margin-left:auto;font-size:10.5px;color:#9aa39d}
+
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;padding:3px 9px;border-radius:20px;background:var(--slate-soft);color:var(--ink-2);white-space:nowrap;font-weight:600}
+.pill i{width:6px;height:6px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.danger{background:var(--danger-soft);color:var(--danger)}
+.pill.info{background:var(--info-soft);color:var(--info)}
+.pill.copper{background:var(--copper-soft);color:var(--copper-2)}
+.pill.muted{background:#efefec;color:#7b837f}
+.chip{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:6px;background:#f1ede3;color:#6c6658;border:1px solid #e6dfd1;white-space:nowrap}
+.role-tag{display:inline-block;font-size:10.5px;padding:2px 8px;border-radius:20px;background:#eaf2ee;color:#3e6b5b;border:1px solid #d9e7e0;white-space:nowrap}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel);padding:8px 14px;font-size:12.5px;
+  font-weight:600;color:var(--ink-2);transition:.16s;white-space:nowrap;text-decoration:none;
+}
+.btn svg{width:15px;height:15px}
+.btn:hover{border-color:#cfc4ae;background:#fffefb}
+.btn.primary{background:linear-gradient(180deg,#c98045,#b4682e);border-color:#ad6229;color:#241608;box-shadow:0 6px 14px -10px rgba(180,104,46,.8)}
+.btn.primary:hover{filter:brightness(1.04)}
+.btn.dark{background:var(--forest);border-color:var(--forest);color:#f3ece0}
+.btn.dark:hover{background:#17493c}
+.btn.ghost{background:transparent}
+.btn.small{padding:5px 10px;font-size:11.5px;border-radius:8px}
+.btn.danger{color:var(--danger);border-color:#e8c7c2;background:#fdf5f3}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.link{border:0;background:none;padding:2px 3px;color:var(--forest-3);font-weight:600;font-size:12px}
+.btn.link:hover{text-decoration:underline;background:none}
+.btn.link.danger{color:var(--danger)}
+
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line-2);background:linear-gradient(180deg,#fdfbf6,#faf7ef)}
+.field{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 10px;height:36px}
+.field label{font-size:11px;color:var(--muted);white-space:nowrap}
+.field select,.field input{border:0;background:transparent;outline:none;font-size:12.5px;min-width:0;height:34px}
+.field select{max-width:190px}
+.search-field svg{width:15px;height:15px;color:#a2aba5}
+.search-field input{width:210px}
+.field input::placeholder{color:#a5aca7}
+.toolbar-note{margin-left:auto;font-size:11.5px;color:var(--muted)}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:10.5px;letter-spacing:.8px;color:#8a938d;font-weight:600;padding:11px 14px;background:#faf7f0;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid var(--line-2);vertical-align:middle;color:var(--ink-2)}
+tbody tr:hover{background:#fcfaf5}
+tbody tr:last-child td{border-bottom:0}
+.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:11.5px;color:#5e6a63}
+.actions{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.table-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 18px;font-size:12px;color:var(--muted);border-top:1px solid var(--line-2);flex-wrap:wrap}
+.pager{display:flex;gap:6px;align-items:center}
+.pager .btn{min-width:32px;padding:5px 9px;font-size:11.5px}
+.pager .on{background:var(--forest);border-color:var(--forest);color:#f2eadc}
+
+.tabs{display:flex;gap:4px;padding:4px;background:#ece7da;border-radius:12px;width:max-content;flex-wrap:wrap}
+.tab{border:0;background:transparent;padding:7px 14px;border-radius:9px;font-size:12px;color:#6d766f;font-weight:600;transition:.16s}
+.tab.active{background:var(--panel);color:var(--ink);box-shadow:0 2px 6px -4px rgba(0,0,0,.3)}
+.count{font-size:10px;padding:1px 6px;border-radius:10px;background:#e8e2d4;margin-left:4px;color:#6d6a5f}
+.tab.active .count{background:#f0e4d3;color:#8a5a20}
+
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:transparent;padding:7px 13px;font-size:12px;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--forest);color:#f2eadc}
+.seg button .n{opacity:.65;font-size:10px;margin-left:4px}
+
+.rule-banner{display:flex;gap:10px;align-items:flex-start;background:#f7efe2;border:1px solid #ecd9bd;color:#7c5a2e;border-radius:12px;padding:11px 14px;font-size:12px;margin-bottom:16px;line-height:1.6}
+.rule-banner svg{width:16px;height:16px;flex:0 0 auto;margin-top:2px}
+.rule-banner.info{background:#eef3f6;border-color:#d7e3ea;color:#496b7f}
+
+.section-head{display:flex;align-items:flex-end;gap:14px;margin:26px 0 12px}
+.section-head h2{margin:0;font-size:16px;letter-spacing:.4px}
+.section-head p{margin:0 0 2px;font-size:11.5px;color:var(--muted)}
+.section-head .line{flex:1;height:1px;background:var(--line);margin-bottom:5px}
+
+.domain-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.domain{border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:17px 18px;display:flex;flex-direction:column;gap:11px;position:relative;box-shadow:var(--shadow);transition:.18s}
+.domain:hover{border-color:#d8cbb4}
+.domain.off{opacity:.72;background:#fbf9f3;box-shadow:none}
+.domain-top{display:flex;align-items:center;gap:9px}
+.code-badge{font-size:10.5px;font-weight:700;letter-spacing:1px;color:#8a5a20;background:#f6e8d4;border:1px solid #ecd3aa;padding:3px 8px;border-radius:7px}
+.domain h3{margin:0;font-size:14px;letter-spacing:.2px}
+.domain-name-row{display:flex;align-items:center;gap:7px}
+.domain-name-row svg{width:13px;height:13px;color:#a59d8c}
+.meta-row{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);flex-wrap:wrap;min-height:22px}
+.meta-key{width:44px;color:#9aa39d;flex:0 0 auto}
+.domain-note{font-size:11.5px;color:#7d857f;background:#faf7ef;border:1px dashed #e3dccb;border-radius:9px;padding:7px 9px;line-height:1.55}
+.domain-foot{display:flex;align-items:center;justify-content:space-between;margin-top:auto;font-size:11px;color:var(--muted);gap:8px}
+.sub-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sub-domain{border:1px solid var(--line-2);border-radius:13px;background:var(--panel);padding:13px 15px;display:flex;align-items:center;gap:12px}
+.sub-domain .sub-main{min-width:0;flex:1}
+.sub-domain b{display:block;font-size:12.5px}
+.sub-domain small{display:block;color:var(--muted);font-size:10.5px;margin-top:2px}
+
+.switch{position:relative;width:38px;height:22px;flex:0 0 auto;display:inline-block;margin-left:auto}
+.switch input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0;z-index:2}
+.switch span{position:absolute;inset:0;border-radius:20px;background:#d8d2c4;transition:.2s}
+.switch span::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:.2s}
+.switch input:checked + span{background:var(--forest-3)}
+.switch input:checked + span::after{transform:translateX(16px)}
+.switch input:disabled + span{opacity:.45}
+
+.feed-item{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;padding:9px 10px;border-radius:10px;text-align:left;transition:.14s}
+.feed-item:hover{background:#f7f3e9}
+.feed-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--info)}
+.feed-dot.ok{background:var(--ok)}
+.feed-dot.warn{background:var(--warn)}
+.feed-dot.danger{background:var(--danger)}
+.feed-main{min-width:0;flex:1}
+.feed-main b{display:block;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed-main small{display:block;color:var(--muted);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.feed-item time{font-size:10.5px;color:#a0a8a2;flex:0 0 auto;font-variant-numeric:tabular-nums}
+
+.summary-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.summary-chip{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:11.5px;color:var(--muted);box-shadow:var(--shadow)}
+.summary-chip b{color:var(--ink);font-weight:600}
+
+.auth-layout{display:grid;grid-template-columns:305px 1fr;gap:16px;align-items:start}
+.account-list{display:flex;flex-direction:column;gap:4px;padding:8px}
+.account-item{display:flex;align-items:center;gap:10px;border:0;background:transparent;padding:9px 10px;border-radius:10px;text-align:left;width:100%;transition:.14s}
+.account-item:hover{background:#f7f3e9}
+.account-item.active{background:#f1eadc;box-shadow:inset 0 0 0 1px #e4d7c2}
+.account-item .avatar{width:32px;height:32px;border-radius:10px;background:#e7e0d0;color:#6d6352}
+.account-item.active .avatar{background:var(--forest);color:#f2e7d7}
+.account-item .acc-main{flex:1;min-width:0}
+.account-item b{display:block;font-size:12.5px}
+.account-item small{display:block;color:var(--muted);font-size:10.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc-count{font-size:10px;color:#9aa39d;flex:0 0 auto}
+.matrix-head{display:flex;align-items:flex-start;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line-2)}
+.matrix-head h3{margin:0;font-size:15px}
+.matrix-head p{margin:3px 0 0;font-size:11.5px;color:var(--muted)}
+.matrix-head .pill{margin-left:auto}
+.matrix-block{padding:12px 20px 6px}
+.matrix-block h4{margin:6px 0 8px;font-size:11px;letter-spacing:1.2px;color:#968e7e;font-weight:600}
+.matrix{font-size:12.5px}
+.matrix th{padding:8px 10px}
+.matrix td{padding:8px 10px}
+.matrix th:not(:first-child),.matrix td:not(:first-child){text-align:center;width:82px}
+.matrix input[type=checkbox]{accent-color:var(--forest-3);width:15px;height:15px;cursor:pointer}
+.matrix input[type=checkbox]:disabled{cursor:not-allowed;opacity:.4}
+.matrix-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 20px;border-top:1px solid var(--line-2);background:#fbf9f3;flex-wrap:wrap}
+.matrix-foot span{font-size:11.5px;color:var(--muted)}
+.matrix-foot .btns{display:flex;gap:8px}
+
+.ex-list{display:flex;flex-direction:column;gap:12px}
+.ex-card{display:grid;grid-template-columns:7px 1fr auto;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;box-shadow:var(--shadow)}
+.ex-stripe{background:var(--danger)}
+.ex-main{padding:15px 18px;min-width:0}
+.ex-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.ex-head h3{margin:0;font-size:13.5px;letter-spacing:.1px}
+.ex-head .mono{color:#a0a8a2}
+.ex-meta{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:11.5px;color:var(--muted)}
+.ex-meta b{color:var(--ink-2);font-weight:600}
+.ex-error{margin-top:10px;font-family:Consolas,"Cascadia Mono",monospace;font-size:11.5px;background:#fbf3f1;border:1px solid #f0d9d5;color:#8f3f36;border-radius:8px;padding:8px 10px;line-height:1.5;word-break:break-all}
+.ex-actions{padding:15px;display:flex;flex-direction:column;gap:8px;justify-content:center;border-left:1px dashed var(--line);min-width:132px}
+.pipeline{display:inline-flex;align-items:center;gap:4px}
+.pipeline i{width:17px;height:5px;border-radius:3px;background:#e2dccd}
+.pipeline i.done{background:var(--ok)}
+.pipeline i.fail{background:var(--danger)}
+.pipeline-label{font-size:10.5px;color:#a0a8a2;margin-left:5px}
+
+/* ---------- overlays ---------- */
+.overlay{position:fixed;inset:0;background:rgba(20,32,27,.42);backdrop-filter:blur(2px);z-index:80;opacity:1}
+.modal{position:fixed;z-index:90;left:50%;top:50%;transform:translate(-50%,-50%);width:min(600px,calc(100vw - 32px));max-height:86vh;overflow:auto;background:var(--panel);border-radius:18px;box-shadow:0 30px 80px -30px rgba(10,25,20,.6);animation:pop .18s ease-out}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-47%)}to{opacity:1;transform:translate(-50%,-50%)}}
+.modal-head{display:flex;align-items:center;gap:12px;padding:20px 22px 14px}
+.modal-head h2{margin:0;font-size:17px;letter-spacing:.2px}
+.modal-head .icon-btn{margin-left:auto;width:32px;height:32px}
+.modal-body{padding:0 22px 8px}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px 20px;border-top:1px solid var(--line-2);background:#fbf9f3;margin-top:8px}
+
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(570px,100vw);background:var(--panel);z-index:90;display:flex;flex-direction:column;box-shadow:-30px 0 80px -40px rgba(10,25,20,.6);animation:slide .24s cubic-bezier(.3,0,.2,1)}
+@keyframes slide{from{transform:translateX(30px);opacity:.6}to{transform:none;opacity:1}}
+.drawer-head{padding:18px 22px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;background:#fdfbf6}
+.drawer-head h2{margin:0;font-size:17px;letter-spacing:.2px}
+.drawer-kicker{font-size:10px;letter-spacing:1.4px;color:#a07b4e;font-weight:600;margin-bottom:3px}
+.drawer-x{margin-left:auto;width:32px;height:32px;flex:0 0 auto}
+.drawer-body{padding:20px 22px;overflow:auto;flex:1}
+.drawer-foot{padding:14px 22px;border-top:1px solid var(--line);background:#fbf9f3;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.drawer-foot .btn:first-child:not(.primary){margin-right:auto}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:4px 0 8px}
+.form-row{display:flex;flex-direction:column;gap:6px;min-width:0}
+.form-row.full{grid-column:1/-1}
+.form-row label{font-size:11.5px;color:var(--muted);font-weight:600}
+.input{height:38px;border:1px solid var(--line);border-radius:9px;background:#fffefb;padding:0 11px;outline:none;width:100%}
+textarea.input{height:auto;padding:10px 11px;resize:vertical;min-height:86px;line-height:1.6}
+.input:focus{border-color:#c4a377;box-shadow:0 0 0 3px rgba(185,111,50,.12)}
+.input[readonly]{background:#f6f2e9;color:#8a938d}
+.help{font-size:10.5px;color:var(--muted);line-height:1.5}
+.check-chips{display:flex;flex-wrap:wrap;gap:8px}
+.check-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:5px 11px;font-size:12px;background:#fffefb;cursor:pointer}
+.check-chip:has(input:checked){border-color:#b8cdc2;background:#eef5f1;color:#2c5b4a}
+.check-chip input{accent-color:var(--forest-3);margin:0}
+
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.detail-item{border:1px solid var(--line-2);background:#fbf9f3;border-radius:10px;padding:10px 12px}
+.detail-item span{display:block;font-size:10.5px;color:var(--muted);margin-bottom:3px}
+.detail-item b{font-size:12.5px;font-weight:600;word-break:break-all}
+.detail-block{margin-top:16px}
+.detail-block h4{margin:0 0 8px;font-size:12px;letter-spacing:.5px}
+.detail-block p{margin:0;font-size:12.5px;color:var(--ink-2);line-height:1.7}
+.code-block{background:#122a23;color:#cfe3d9;padding:14px 16px;border-radius:11px;overflow:auto;font-family:Consolas,"Cascadia Mono",monospace;font-size:11.5px;line-height:1.65;margin:0}
+.slice-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:#fffefb}
+.slice-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.slice-head .mono{color:#7b857e}
+.slice-card p{margin:0;font-size:12px;color:var(--ink-2);line-height:1.65}
+.slice-foot{margin-top:7px;font-size:10.5px;color:var(--muted)}
+
+.chat-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10.5px;color:var(--muted);padding-bottom:12px;border-bottom:1px dashed var(--line);margin-bottom:14px}
+.suggest-row{display:flex;flex-direction:column;gap:7px;margin-bottom:14px}
+.suggest{text-align:left;border:1px solid #e4dccb;background:#fbf8f0;border-radius:10px;padding:8px 11px;font-size:12px;color:#5d665f;transition:.14s}
+.suggest:hover{border-color:#c9b99d;background:#f7f1e3}
+.msg{max-width:88%;padding:10px 13px;border-radius:14px;font-size:12.5px;line-height:1.65;margin-bottom:12px;word-break:break-word}
+.msg.user{margin-left:auto;background:var(--forest);color:#f2ece0;border-bottom-right-radius:4px}
+.msg.bot{background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px;color:var(--ink-2)}
+.msg .tag{display:inline-block;font-size:9.5px;letter-spacing:.5px;color:#9a6a34;background:#f7ecdc;padding:1px 6px;border-radius:6px;margin-bottom:6px;margin-right:6px}
+.chat-input{display:flex;gap:9px;width:100%}
+.chat-input input{flex:1;height:40px;border:1px solid var(--line);border-radius:10px;padding:0 12px;outline:none;min-width:0;background:#fffefb}
+.chat-input input:focus{border-color:#c4a377;box-shadow:0 0 0 3px rgba(185,111,50,.12)}
+.assembly-panel h3{margin:10px 0 6px;font-size:16px}
+.assembly-panel p{margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.7}
+.check-list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.check-list div{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--ink-2);background:#fbf8f0;border:1px solid var(--line-2);border-radius:9px;padding:9px 11px}
+.check-dot{width:7px;height:7px;border-radius:50%;background:#d3b27d;flex:0 0 auto}
+
+.popover{position:absolute;top:52px;right:0;width:310px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 24px 50px -24px rgba(10,25,20,.4);padding:8px;z-index:70;display:none}
+.popover.open{display:block;animation:pop2 .16s ease-out}
+@keyframes pop2{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.pop-wrap{position:relative}
+.popover-title{font-size:10px;letter-spacing:1.4px;color:#9aa39d;padding:7px 10px 6px;font-weight:600}
+.popover-item{display:flex;gap:10px;padding:9px 10px;border-radius:9px;cursor:pointer;border:0;background:transparent;width:100%;text-align:left}
+.popover-item:hover{background:#f7f3e9}
+.popover-item .pi-icon{width:30px;height:30px;border-radius:9px;background:#f1ece0;display:grid;place-items:center;flex:0 0 auto;color:#8a6a3e}
+.popover-item .pi-icon svg{width:15px;height:15px}
+.popover-item .pi-title{display:block;margin:0 0 2px;font-size:12px;font-weight:600}
+.popover-item .pi-desc{display:block;margin:0;font-size:10.5px;color:var(--muted);line-height:1.45}
+.popover-item .check{margin-left:auto;color:var(--forest-3);font-weight:700;font-size:13px}
+.popover-sep{height:1px;background:var(--line-2);margin:6px 4px}
+
+#toast{
+  position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(16px);
+  background:#173c32;color:#f4eee2;padding:11px 18px;border-radius:12px;font-size:12.5px;
+  z-index:120;opacity:0;pointer-events:none;transition:.25s;display:flex;gap:9px;align-items:center;
+  box-shadow:0 16px 40px -18px rgba(0,0,0,.6);max-width:calc(100vw - 40px);
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast .tick{width:18px;height:18px;border-radius:50%;background:#2e6b56;color:#a8e3c7;display:grid;place-items:center;font-size:11px;flex:0 0 auto;font-weight:700}
+#toast.warn .tick{background:#7a5a25;color:#f3d59e}
+
+.empty{padding:46px 20px;text-align:center;color:var(--muted);font-size:12.5px}
+.empty svg{width:38px;height:38px;opacity:.35;margin:0 auto 10px}
+
+.doc-name{min-width:210px}
+.doc-actions{min-width:250px}
+.file-cell{max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:middle}
+.small{font-size:11px;color:var(--muted)}
+
+@media (max-width:1240px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .grid-main{grid-template-columns:1fr}
+  .domain-grid{grid-template-columns:repeat(2,1fr)}
+  .auth-layout{grid-template-columns:1fr}
+}
+@media (max-width:980px){
+  .rail{width:76px;padding:18px 10px}
+  .brand{padding:4px 0 18px;justify-content:center}
+  .brand-text,.nav-item .label,.nav-label,.rail-foot{display:none}
+  .nav-item{justify-content:center;padding:11px 0}
+  .nav-badge{position:absolute;top:3px;right:5px;margin:0;font-size:9px;padding:0 5px}
+  .stage{margin-left:76px}
+  .topbar,main{padding-left:20px;padding-right:20px}
+  .hero-actions{position:static;margin-top:16px}
+  .skill-grid{grid-template-columns:1fr}
+  .domain-grid{grid-template-columns:1fr}
+  .sub-grid{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  .topbar{padding:0 14px;gap:8px}
+  .demo-badge{display:none}
+  .account-role{display:none}
+  .kpi-grid{grid-template-columns:1fr}
+  .toolbar{padding:12px}
+  .search-field input{width:130px}
+  .form-grid{grid-template-columns:1fr}
+  .hero{padding:22px}
+  .hero h1{font-size:24px}
+  .page-head h1{font-size:23px}
+  .page-head{flex-direction:column;align-items:flex-start}
+  .detail-grid{grid-template-columns:1fr}
+  main{padding:20px 14px 40px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2.5 18.5 8 8l4.2 6.4L15 10l6.5 8.5z"/>
+          <path d="M2.5 21h19"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <div class="brand-name">矿策</div>
+        <div class="brand-sub">MINE REVIEW CONSOLE</div>
+      </div>
+    </div>
+    <div class="nav-label">工作区</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="rail-foot">
+      <div><span class="live-dot warn"></span>推理服务 <b>待接入</b></div>
+      <div>界面原型 <b>v0.3-web</b></div>
+    </div>
+  </aside>
+
+  <div class="stage">
+    <header class="topbar">
+      <div class="crumb" id="crumb"></div>
+      <div class="top-actions">
+        <span class="demo-badge">演示数据 · 未接后端</span>
+        <div class="pop-wrap">
+          <button type="button" class="icon-btn" data-action="toggle-notif" aria-label="通知">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+            <span class="dot"></span>
+          </button>
+          <div class="popover" id="notifMenu">
+            <div class="popover-title">通知</div>
+            <button type="button" class="popover-item" data-action="go" data-view="exceptions">
+              <span class="pi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg></span>
+              <span><b class="pi-title">解析队列有 4 件待处理</b><small class="pi-desc">其中 2 件由向量化环节失败触发</small></span>
+            </button>
+            <button type="button" class="popover-item" data-action="go" data-view="pending">
+              <span class="pi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M9 5h6"/><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4"/></svg></span>
+              <span><b class="pi-title">补录事项待处理 3 件</b><small class="pi-desc">地质组 2 件，采矿组 1 件</small></span>
+            </button>
+            <div class="popover-sep"></div>
+            <button type="button" class="popover-item" data-action="refresh">
+              <span class="pi-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></span>
+              <span><b class="pi-title">刷新页面状态</b><small class="pi-desc">演示数据保存在当前会话内</small></span>
+            </button>
+          </div>
+        </div>
+        <div class="pop-wrap">
+          <button type="button" class="account-btn" data-action="toggle-account">
+            <span class="avatar" id="accountAvatar">甲</span>
+            <span class="account-meta"><span class="account-name" id="accountName">甲方主账号</span><span class="account-role" id="accountRole">业主管理员</span></span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="popover" id="accountMenu" style="width:258px"></div>
+        </div>
+      </div>
+    </header>
+    <main id="main"></main>
+  </div>
+</div>
+
+<div id="modalRoot"></div>
+<div id="drawerRoot"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+/* ============ helpers ============ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2, '0');
+const fmt = n => Number(n || 0).toLocaleString('zh-CN');
+const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+
+const I = {
+  overview: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+  ledger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="7" cy="6" r="1.4" fill="currentColor" stroke="none"/><circle cx="11" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.4" fill="currentColor" stroke="none"/></svg>',
+  pending: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4"/><path d="M8 11h8M8 16h5"/></svg>',
+  auth: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5c0 5 3.2 8.4 7.5 10 4.3-1.6 7.5-5 7.5-10V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+  domains: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></svg>',
+  docs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5z"/><path d="M8 3v18"/><path d="M12 8h5M12 12h5"/></svg>',
+  exceptions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>',
+  download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 21h16"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>',
+  lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5c0 5 3.2 8.4 7.5 10 4.3-1.6 7.5-5 7.5-10V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+  arrowRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>',
+  arrowUpRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4.5 4.5L19 7"/></svg>',
+  file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10z"/><path d="M13 3v7h7"/></svg>',
+  upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 8 5-5 5 5"/><path d="M4 20h16"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>'
+};
+
+/* ============ static data ============ */
+const PERSPECTIVES = {
+  partyA: { name:'甲方主账号', role:'业主管理员', short:'甲' },
+  partyB: { name:'乙方协作账号', role:'协作评审员', short:'乙' },
+  guest:  { name:'只读访客', role:'只读浏览', short:'客' }
+};
+
+const AGENTS = [
+  {
+    id:'geo', code:'AG-01', name:'地质评审专家', en:'GEOLOGY REVIEWER', status:'online', checks:5,
+    kbs:['K0','K1','K2','K4'],
+    desc:'围绕勘查阶段、资源量估算与报告完备性，按条款给出可追溯的评审结论。',
+    openers:['资源量块段闭合偏差怎么看？','内检外检比例不达标如何处理？','采样长度有什么要求？']
+  },
+  {
+    id:'mine', code:'AG-02', name:'采矿设计评审专家', en:'MINING REVIEWER', status:'online', checks:5,
+    kbs:['K0','K1','K3','K4'],
+    desc:'核对开采方式、台阶参数、边坡与损失贫化依据，定位设计文本中的缺口。',
+    openers:['最终边坡角需要哪些稳定性依据？','损失率与贫化率如何与资源量口径对齐？','生产规模与服务年限怎么匹配？']
+  },
+  {
+    id:'process', code:'AG-03', name:'选矿工艺评审专家', en:'PROCESSING REVIEWER', status:'building', checks:3,
+    kbs:['K2','K3'],
+    desc:'复核选矿流程试验、回收率指标与设备选型的匹配关系。',
+    missing:['准入校验 3 / 5','判据卡 12 / 35','选矿知识切片尚未挂载']
+  },
+  {
+    id:'safety', code:'AG-04', name:'安全设施评审专家', en:'SAFETY REVIEWER', status:'building', checks:2,
+    kbs:['K1','K5'],
+    desc:'检查安全设施设计、爆破与提升运输环节的合规性。',
+    missing:['准入校验 2 / 5','安全类判据卡未完成','知识域 K5 授权待确认']
+  },
+  {
+    id:'env', code:'AG-05', name:'环保水保评审专家', en:'ENVIRONMENT REVIEWER', status:'building', checks:2,
+    kbs:['K3','K5'],
+    desc:'评估生态修复、废水处置与水土保持措施的完整性。',
+    missing:['准入校验 2 / 5','环保类判据卡未完成','样例报告未入库']
+  },
+  {
+    id:'rights', code:'AG-06', name:'矿业权评估专家', en:'RIGHTS APPRAISER', status:'planned', checks:1,
+    kbs:['K6'],
+    desc:'复核评估方法、参数取值与矿业权价款结论。',
+    missing:['准入校验 1 / 5','知识域 K6 仍为预留位','评估方法判据未编写']
+  }
+];
+
+let domains = [
+  { code:'K0', name:'地质勘查与资源储量', roles:['地质','采矿'], writable:'共用', note:'基础域，收录勘查规范与储量分类标准。', enabled:true,  locked:true, reserved:false, docs:42, slices:9864 },
+  { code:'K1', name:'矿山开采与安全规程', roles:['采矿','安全'], writable:'共用', note:'基础域，覆盖开采设计、爆破与安全规程。', enabled:true,  locked:true, reserved:false, docs:31, slices:7420 },
+  { code:'K2', name:'选矿与技术经济', roles:['选矿','地质'], writable:'共用', note:'基础域，选矿试验、回收率与技术经济指标。', enabled:true,  locked:true, reserved:false, docs:18, slices:3906 },
+  { code:'K3', name:'项目评审与报告编制', roles:['全部'], writable:'共用', note:'基础域，评审规则、报告提纲与编制要求。', enabled:true,  locked:true, reserved:false, docs:24, slices:5210 },
+  { code:'K4', name:'专家评审意见库', roles:['地质','采矿','选矿'], writable:'共用', note:'基础域，沉淀历史评审意见与典型问题。', enabled:true,  locked:true, reserved:false, docs:12, slices:1877 },
+  { code:'K5', name:'甲方私有资料', roles:['甲方'], writable:'仅甲方', note:'仅甲方主账号可读写，乙方账号不可见。', enabled:true,  locked:true, reserved:false, docs:9, slices:1206 },
+  { code:'K6', name:'矿业权评估准则', roles:['评估'], writable:'共用', note:'预留扩展位，启用前需完成角色域绑定。', enabled:false, locked:true, reserved:true, docs:0, slices:0 },
+  { code:'K7', name:'法律法规库', roles:['全部'], writable:'共用', note:'预留扩展位，计划接入现行有效的法规文本。', enabled:false, locked:true, reserved:true, docs:0, slices:0 }
+];
+
+let subdomains = [
+  { code:'K0-A', name:'安全子域', parent:'K0', desc:'挂在 K0 下的安全专项切片', enabled:true },
+  { code:'K0-B', name:'环保子域', parent:'K0', desc:'挂在 K0 下的环保专项切片', enabled:true },
+  { code:'K0-C', name:'选矿子域', parent:'K0', desc:'挂在 K0 下的选矿专项切片', enabled:false }
+];
+
+let docs = [
+  { id:'DA-2026-0042', std:'GB/T 17766-2020', name:'固体矿产资源储量分类', cat:'K0', version:'2020 版', file:'gbt17766-2020.pdf', status:'现行', ingest:'已入库', updated:'12-18 09:40', slices:268, note:'资源量分类与转换关系的基础依据。' },
+  { id:'DA-2026-0041', std:'DZ/T 0200-2020', name:'矿产地质勘查规范 铁、锰、铬', cat:'K0', version:'2020 版', file:'dzt0200-2020.pdf', status:'现行', ingest:'已入库', updated:'12-17 16:22', slices:412, note:'铁锰铬矿勘查阶段与采样要求。' },
+  { id:'DA-2026-0038', std:'GB 16423-2020', name:'金属非金属矿山安全规程', cat:'K1', version:'2020 版', file:'gb16423-2020.pdf', status:'现行', ingest:'解析中', updated:'12-19 10:05', slices:0, note:'安全设施与提升运输章节优先解析。' },
+  { id:'DA-2026-0035', std:'GB 50830-2013', name:'冶金矿山采矿设计规范', cat:'K1', version:'2013 版', file:'gb50830-2013.pdf', status:'待换版', ingest:'已入库', updated:'12-15 14:11', slices:356, note:'已有新版征求意见稿，等待换版登记。' },
+  { id:'DA-2026-0031', std:'DZ/T 0214-2020', name:'铜、铅、锌、银、镍、钼矿地质勘查规范', cat:'K0', version:'2020 版', file:'dzt0214-2020.pdf', status:'现行', ingest:'已入库', updated:'12-12 11:30', slices:508, note:'多金属矿勘查与工业指标论证。' },
+  { id:'DA-2026-0027', std:'HJ 651-2013', name:'矿山生态环境保护与恢复治理技术规范', cat:'K3', version:'2013 版', file:'hj651-2013.pdf', status:'现行', ingest:'已入库', updated:'12-10 15:48', slices:187, note:'生态修复与水土保持措施依据。' },
+  { id:'DA-2026-0022', std:'GB 6722-2014', name:'爆破安全规程', cat:'K1', version:'2014 版', file:'gb6722-2014.pdf', status:'现行', ingest:'已入库', updated:'12-08 10:16', slices:231, note:'爆破设计与安全允许距离。' },
+  { id:'DA-2026-0016', std:'DZ/T 0328-2019', name:'矿山地质环境调查规范', cat:'K3', version:'2019 版', file:'dzt0328-2019.pdf', status:'待审核', ingest:'未入库', updated:'12-05 09:02', slices:0, note:'著录信息待资料组复核后入库。' }
+];
+
+let pending = [
+  { id:'BL-2026-0719', std:'GB/T 17766-2020', clause:'5.2 资源量分类', desc:'缺少“推断资源量”转换依据说明。', role:'地质', by:'王工', time:'2026-12-19 09:12', trace:'TR-7F2C10', status:'待补录' },
+  { id:'BL-2026-0717', std:'GB 50830-2013', clause:'6.4.3 边坡参数', desc:'最终边坡角未附稳定性计算书。', role:'采矿', by:'李工', time:'2026-12-18 16:40', trace:'TR-7E9B33', status:'待补录' },
+  { id:'BL-2026-0714', std:'DZ/T 0200-2020', clause:'8.1 采样长度', desc:'采样长度与矿体厚度的关系未说明。', role:'地质', by:'王工', time:'2026-12-18 11:05', trace:'TR-7D4410', status:'待补录' },
+  { id:'BL-2026-0708', std:'GB 16423-2020', clause:'5.6 提升运输', desc:'已补充斜井提升安全系数复核表。', role:'安全', by:'陈工', time:'2026-12-17 14:22', trace:'TR-7C0A28', status:'已补录' },
+  { id:'BL-2026-0702', std:'HJ 651-2013', clause:'7.2 生态修复', desc:'重复条目，已并入 BL-2026-0699。', role:'环保', by:'周工', time:'2026-12-16 10:48', trace:'TR-7B1122', status:'已关闭' }
+];
+
+let exceptions = [
+  { id:'EX-0912', doc:'GB 16423-2020 金属非金属矿山安全规程', file:'gb16423-2020.pdf', stage:'向量化', retry:3, reason:'embedding 服务返回 502（batch 12/46）', status:'待处理', time:'2026-12-19 10:21' },
+  { id:'EX-0908', doc:'DZ/T 0328-2019 矿山地质环境调查规范', file:'dzt0328-2019.pdf', stage:'切片', retry:3, reason:'页眉页脚规则冲突，切片长度为 0', status:'待处理', time:'2026-12-19 09:47' },
+  { id:'EX-0903', doc:'HJ 651-2013 矿山生态环境保护与恢复治理技术规范', file:'hj651-2013.pdf', stage:'抽取', retry:3, reason:'PDF 带权限口令，正文无法抽取', status:'待处理', time:'2026-12-18 17:35' },
+  { id:'EX-0899', doc:'GB 50830-2013 冶金矿山采矿设计规范', file:'gb50830-2013.pdf', stage:'向量化', retry:2, reason:'embedding 队列超时（等待 180s）', status:'待处理', time:'2026-12-18 16:12' },
+  { id:'EX-0891', doc:'DZ/T 0214-2020 铜铅锌银镍钼矿地质勘查规范', file:'dzt0214-2020.pdf', stage:'切片', retry:3, reason:'跨页表格未闭合，表格识别失败', status:'已转人工', time:'2026-12-18 11:08' }
+];
+
+const ACCOUNTS = [
+  { id:'partyA', name:'甲方主账号', person:'赵明', short:'赵', desc:'全部权限 · 可配置授权与私有域' },
+  { id:'geo', name:'地质组', person:'王建国', short:'王', desc:'地质席位 · K0 / K1 / K2 / K4' },
+  { id:'mining', name:'采矿组', person:'李海峰', short:'李', desc:'采矿席位 · K0 / K1 / K3 / K4' },
+  { id:'process', name:'选矿组', person:'孙倩', short:'孙', desc:'选矿席位 · K2 / K3 / K4' },
+  { id:'safety', name:'安全组', person:'陈立', short:'陈', desc:'安全席位 · K1 / K3 / K5' },
+  { id:'env', name:'环保组', person:'周敏', short:'周', desc:'环保席位 · K3 / K5' },
+  { id:'guest', name:'外部评审', person:'来宾账号', short:'宾', desc:'只读 · 不可导出、不可写入' }
+];
+
+const SAVED = {};
+const DRAFTS = {};
+
+/* ============ ledger ============ */
+const ACTS = [
+  { type:'问答', verb:'发起评审问答', target:'地质评审专家 · 资源量估算', actor:'王工 · 地质组' },
+  { type:'问答', verb:'发起评审问答', target:'采矿评审专家 · 边坡参数', actor:'李工 · 采矿组' },
+  { type:'文档', verb:'登记标准原件', target:'GB/T 17766-2020', actor:'张工 · 资料组' },
+  { type:'文档', verb:'触发解析入库', target:'GB 16423-2020', actor:'系统任务' },
+  { type:'异常', verb:'重试解析任务', target:'EX-0912', actor:'系统任务' },
+  { type:'补录', verb:'提交补录说明', target:'BL-2026-0719', actor:'王工 · 地质组' },
+  { type:'权限', verb:'调整知识域授权', target:'采矿组 · K5', actor:'甲方管理员' },
+  { type:'问答', verb:'引用核验通过', target:'DZ/T 0200-2020', actor:'系统任务' },
+  { type:'导出', verb:'导出评审纪要', target:'采矿评审专家', actor:'李工 · 采矿组' },
+  { type:'登录', verb:'登录管理台', target:'甲方主账号', actor:'甲方管理员' }
+];
+
+const ledger = (() => {
+  const base = Date.parse('2026-12-19T10:42:00+08:00');
+  const offsets = [];
+  for (let i = 0; i < 6; i++) offsets.push(i * 95 * 60000);
+  for (let i = 6; i < 47; i++) offsets.push((6 * 95 + (i - 5) * 840) * 60000);
+  return offsets.map((off, i) => {
+    const a = ACTS[i % ACTS.length];
+    const d = new Date(base - off + 8 * 3600000);
+    const time = pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+    const result = (i > 0 && i % 19 === 0) ? '失败' : ((i > 0 && i % 11 === 0) ? '已拦截' : '成功');
+    return {
+      time,
+      ts: base - off,
+      actor: a.actor,
+      type: a.type,
+      verb: a.verb,
+      target: a.target,
+      result,
+      trace: 'TR-' + (0x7F3A91 - i * 137).toString(16).toUpperCase().padStart(6, '0')
+    };
+  });
+})();
+
+/* ============ state ============ */
+const state = {
+  view: 'overview',
+  perspective: 'partyA',
+  lastRefresh: '10:42',
+  ledgerUI: { range:'30d', type:'all', q:'', page:1 },
+  pendingUI: { tab:'all', role:'all', q:'' },
+  docUI: { cat:'all', status:'all', q:'' },
+  exUI: { stage:'all', status:'all', q:'' },
+  authAccount: 'partyA',
+  chat: { agentId:null, messages:[] }
+};
+
+const NAV = [
+  { id:'overview', label:'运行总览', icon:'overview', badge:null },
+  { id:'ledger', label:'操作流水', icon:'ledger', badge:null },
+  { id:'pending', label:'补录事项', icon:'pending', badge:() => pending.filter(p => p.status === '待补录').length },
+  { id:'auth', label:'访问授权', icon:'auth', badge:null },
+  { id:'domains', label:'知识域配置', icon:'domains', badge:null },
+  { id:'docs', label:'标准文库', icon:'docs', badge:null },
+  { id:'exceptions', label:'异常队列', icon:'exceptions', badge:() => exceptions.filter(e => e.status === '待处理').length }
+];
+
+/* ============ small helpers ============ */
+function pill(text, tone) {
+  return '<span class="pill ' + (tone || '') + '"><i></i>' + esc(text) + '</span>';
+}
+function pageHead(kicker, title, sub, actions) {
+  return '<div class="page-head"><div><div class="eyebrow">' + kicker + '</div><h1>' + title + '</h1><p>' + sub + '</p></div><div class="page-actions">' + (actions || '') + '</div></div>';
+}
+function banner(text, info) {
+  return '<div class="rule-banner ' + (info ? 'info' : '') + '">' + I.shield + '<span>' + text + '</span></div>';
+}
+function perspectiveBanner() {
+  if (state.perspective === 'partyA') return '';
+  if (state.perspective === 'partyB') return banner('当前以「乙方协作账号」浏览：授权配置只读，K5 私有域不可编辑；其余业务可正常操作。', true);
+  return banner('当前以「只读访客」浏览：可以查看和检索，所有写操作、导出与对话发送均已禁用。', true);
+}
+function nowLabel() {
+  const d = new Date(Date.now() + 8 * 3600000);
+  return pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes());
+}
+function addLedger(type, verb, target, result) {
+  ledger.unshift({
+    time: nowLabel(),
+    ts: Date.now(),
+    actor: PERSPECTIVES[state.perspective].name,
+    type,
+    verb,
+    target,
+    result: result || '成功',
+    trace: 'TR-' + Math.random().toString(16).slice(2, 8).toUpperCase()
+  });
+}
+function cnStart(daysAgo) {
+  const now = new Date();
+  const cn = new Date(now.getTime() + (480 + now.getTimezoneOffset()) * 60000);
+  const midnight = Date.UTC(cn.getUTCFullYear(), cn.getUTCMonth(), cn.getUTCDate()) - 8 * 3600000;
+  return midnight - (daysAgo || 0) * 86400000;
+}
+
+/* ============ overview ============ */
+function skillCard(a) {
+  const status = a.status === 'online' ? pill('已上线', 'ok') : (a.status === 'building' ? pill('装配中', 'warn') : pill('规划中', 'muted'));
+  return '<article class="skill">' +
+    '<div class="skill-top"><span class="skill-code">' + a.code + '</span>' + status + '</div>' +
+    '<h3>' + esc(a.name) + '</h3>' +
+    '<p>' + esc(a.desc) + '</p>' +
+    '<div class="tag-row">' + a.kbs.map(k => '<span class="chip">' + k + '</span>').join('') + '</div>' +
+    '<div class="skill-foot"><span class="small">准入 ' + a.checks + ' / 5</span>' +
+    '<button type="button" class="btn small ' + (a.status === 'online' ? 'dark' : '') + '" data-action="open-chat" data-agent="' + a.id + '">' + (a.status === 'online' ? '进入会话' : '查看装配') + '</button></div>' +
+    '</article>';
+}
+function kpiCard(label, value, foot, view, bars) {
+  return '<button type="button" class="kpi" data-action="go" data-view="' + view + '">' +
+    '<span class="kpi-label"><span>' + label + '</span>' + I.arrowUpRight + '</span>' +
+    '<span class="kpi-value">' + value + '</span>' +
+    '<span class="kpi-foot">' + foot + '</span>' +
+    '<span class="kpi-spark">' + bars.map(h => '<i style="height:' + h + 'px"></i>').join('') + '</span>' +
+    '</button>';
+}
+function feedItem(l) {
+  return '<button type="button" class="feed-item" data-action="ledger-detail" data-trace="' + l.trace + '">' +
+    '<span class="feed-dot ' + (l.result === '成功' ? 'ok' : (l.result === '失败' ? 'danger' : 'warn')) + '"></span>' +
+    '<span class="feed-main"><b>' + esc(l.verb) + '</b><small>' + esc(l.actor) + ' · ' + esc(l.target) + '</small></span>' +
+    '<time>' + l.time.slice(6) + '</time></button>';
+}
+function pendingFocus(p) {
+  return '<button type="button" class="feed-item" data-action="view-pending" data-id="' + p.id + '">' +
+    '<span class="feed-dot warn"></span>' +
+    '<span class="feed-main"><b>' + esc(p.std) + ' · ' + esc(p.clause) + '</b><small>' + esc(p.desc) + '</small></span>' +
+    '<time>' + p.time.slice(5, 10) + '</time></button>';
+}
+
+function viewOverview() {
+  const openPend = pending.filter(p => p.status === '待补录').length;
+  const openEx = exceptions.filter(e => e.status === '待处理').length;
+  const ingested = docs.filter(d => d.ingest === '已入库').length;
+  const success = ledger.filter(l => l.result === '成功').length;
+  const focus = pending.filter(p => p.status === '待补录').slice(0, 3);
+  const latest = ledger.slice(0, 5);
+  return '' +
+    '<section class="hero">' +
+      '<div class="eyebrow">MINE REVIEW CONSOLE · 2026-12-19</div>' +
+      '<h1>运行总览</h1>' +
+      '<p class="sub">六个技能席位、八个知识域位与标准文库在同一视图内协同；回答必须带来源，越界问题直接拦截。</p>' +
+      '<div class="hero-actions"><button type="button" class="btn ghost" data-action="go" data-view="ledger">查看操作流水</button><button type="button" class="btn primary" data-action="refresh">' + I.refresh + '刷新状态</button></div>' +
+    '</section>' +
+    '<div class="status-bar">' +
+      '<div class="status-chip"><span class="live-dot"></span>界面原型运行中</div>' +
+      '<div class="status-chip"><span class="mini-dot"></span>推理服务 <b>待接入 8720</b></div>' +
+      '<div class="status-chip">模型档位 <b>Qwen3 30B-A3B</b></div>' +
+      '<div class="status-chip">准入校验 <b>2 / 6 席通过</b></div>' +
+      '<div class="status-chip">最后刷新 <b>' + state.lastRefresh + '</b></div>' +
+    '</div>' +
+    '<div class="kpi-grid">' +
+      kpiCard('操作流水', fmt(ledger.length), '成功 ' + success + ' 条 · 全量可归档', 'ledger', [10,16,12,22,18,26,21]) +
+      kpiCard('补录事项', fmt(openPend), '待补录 ' + openPend + ' 件 · 追踪号贯通', 'pending', [8,12,9,15,20,14,18]) +
+      kpiCard('在库标准', fmt(docs.length), '已入库 ' + ingested + ' 部 · 解析中 1 部', 'docs', [9,13,11,17,15,21,24]) +
+      kpiCard('异常待处理', fmt(openEx), '抽取 / 切片 / 向量化三段监控', 'exceptions', [22,18,25,14,12,9,7]) +
+    '</div>' +
+    '<div class="grid-main">' +
+      '<div class="panel">' +
+        '<div class="panel-head"><div class="panel-title">技能席位</div><span class="panel-sub">五项准入校验 · 缺项不开放会话</span></div>' +
+        '<div class="panel-body">' +
+          '<div class="skill-grid">' + AGENTS.map(skillCard).join('') + '</div>' +
+          '<div class="assembly"><span class="assembly-label">公共组件已挂载</span>' +
+            '<span class="chip">检索增强</span><span class="chip">引用核验</span><span class="chip">越界拦截</span><span class="chip">结构化导出</span>' +
+            '<span class="assembly-note">统一挂载到全部席位</span></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="side-stack">' +
+        '<div class="panel">' +
+          '<div class="panel-head"><div class="panel-title">补录聚焦</div><button type="button" class="btn link" data-action="go" data-view="pending">全部 ' + openPend + ' 件</button></div>' +
+          '<div class="panel-body tight">' + (focus.length ? focus.map(pendingFocus).join('') : '<div class="empty">没有待补录事项</div>') + '</div>' +
+        '</div>' +
+        '<div class="panel">' +
+          '<div class="panel-head"><div class="panel-title">最新流水</div><button type="button" class="btn link" data-action="go" data-view="ledger">查看全部</button></div>' +
+          '<div class="panel-body tight">' + latest.map(feedItem).join('') + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+}
+
+/* ============ ledger ============ */
+function ledgerFiltered() {
+  const ui = state.ledgerUI;
+  const from = ui.range === 'today' ? cnStart(0) : (ui.range === '7d' ? cnStart(6) : (ui.range === '30d' ? cnStart(29) : 0));
+  const q = ui.q.trim().toLowerCase();
+  return ledger.filter(r => r.ts >= from &&
+    (ui.type === 'all' || r.type === ui.type) &&
+    (!q || [r.actor, r.verb, r.target, r.trace].join(' ').toLowerCase().includes(q)));
+}
+function viewLedger() {
+  const rows = ledgerFiltered();
+  const per = 10;
+  const pages = Math.max(1, Math.ceil(rows.length / per));
+  const page = clamp(state.ledgerUI.page, 1, pages);
+  state.ledgerUI.page = page;
+  const slice = rows.slice((page - 1) * per, page * per);
+  const typeOpts = ['all','问答','文档','异常','补录','权限','导出','登录'];
+  return pageHead('AUDIT TRAIL', '操作流水', '所有写操作与关键读取均留痕，可按时间、类型与关键字检索，并归档导出。',
+      '<button type="button" class="btn" data-action="export-ledger">' + I.download + '导出 CSV</button>') +
+    '<div class="panel">' +
+      '<div class="toolbar">' +
+        '<div class="field"><label>时间</label><select id="ledgerRange">' +
+          ['today:今日','7d:近 7 日','30d:近 30 日','all:全部'].map(s => { const p = s.split(':'); return '<option value="' + p[0] + '"' + (state.ledgerUI.range === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="field"><label>类型</label><select id="ledgerType">' +
+          typeOpts.map(t => '<option value="' + t + '"' + (state.ledgerUI.type === t ? ' selected' : '') + '>' + (t === 'all' ? '全部类型' : t) + '</option>').join('') +
+        '</select></div>' +
+        '<div class="field search-field">' + I.search + '<input id="ledgerQ" placeholder="操作者 / 对象 / 追踪号" value="' + esc(state.ledgerUI.q) + '"></div>' +
+        '<button type="button" class="btn primary" data-action="ledger-query">查询</button>' +
+        '<span class="toolbar-note">共 ' + rows.length + ' 条 · 第 ' + page + ' / ' + pages + ' 页</span>' +
+      '</div>' +
+      '<div class="table-wrap"><table><thead><tr><th>时间</th><th>操作者</th><th>动作</th><th>对象</th><th>结果</th><th>追踪号</th><th></th></tr></thead><tbody>' +
+        (slice.length ? slice.map(l =>
+          '<tr><td class="mono">' + l.time + '</td><td>' + esc(l.actor) + '</td><td><b>' + esc(l.verb) + '</b><div class="small">' + l.type + '</div></td><td>' + esc(l.target) + '</td>' +
+          '<td>' + pill(l.result, l.result === '成功' ? 'ok' : (l.result === '失败' ? 'danger' : 'warn')) + '</td>' +
+          '<td class="mono">' + l.trace + '</td>' +
+          '<td><button type="button" class="btn link" data-action="ledger-detail" data-trace="' + l.trace + '">详情</button></td></tr>'
+        ).join('') : '<tr><td colspan="7"><div class="empty">' + I.search + '没有符合条件的流水</div></td></tr>') +
+      '</tbody></table></div>' +
+      '<div class="table-foot"><span>仅展示当前筛选结果，导出会包含全部命中记录。</span><div class="pager">' +
+        '<button type="button" class="btn" data-action="ledger-page" data-page="' + (page - 1) + '"' + (page <= 1 ? ' disabled' : '') + '>上一页</button>' +
+        '<span class="btn on">' + page + '</span>' +
+        '<button type="button" class="btn" data-action="ledger-page" data-page="' + (page + 1) + '"' + (page >= pages ? ' disabled' : '') + '>下一页</button>' +
+      '</div></div>' +
+    '</div>';
+}
+
+/* ============ pending ============ */
+function pendingFiltered() {
+  const ui = state.pendingUI;
+  const q = ui.q.trim().toLowerCase();
+  return pending.filter(p =>
+    (ui.tab === 'all' || p.status === ui.tab) &&
+    (ui.role === 'all' || p.role === ui.role) &&
+    (!q || [p.id, p.std, p.clause, p.desc, p.trace].join(' ').toLowerCase().includes(q)));
+}
+function viewPending() {
+  const rows = pendingFiltered();
+  const counts = {
+    all: pending.length,
+    '待补录': pending.filter(p => p.status === '待补录').length,
+    '已补录': pending.filter(p => p.status === '已补录').length,
+    '已关闭': pending.filter(p => p.status === '已关闭').length
+  };
+  const tabs = [['all','全部'],['待补录','待补录'],['已补录','已补录'],['已关闭','已关闭']];
+  const roles = ['all','地质','采矿','选矿','安全','环保','评估'];
+  return pageHead('SUPPLEMENT QUEUE', '补录事项', '评审组件发现未收录条款或依据缺口时自动登记，补录后回到原流程，追踪号全程可追。') +
+    banner('补录记录由检索与引用核验组件自动写入；提交补录说明后，原会话会重新校验引用，不需要重新发起问答。') +
+    '<div class="panel">' +
+      '<div class="toolbar">' +
+        '<div class="tabs">' + tabs.map(t => '<button type="button" class="tab ' + (state.pendingUI.tab === t[0] ? 'active' : '') + '" data-action="pending-tab" data-tab="' + t[0] + '">' + t[1] + '<span class="count">' + counts[t[0]] + '</span></button>').join('') + '</div>' +
+        '<div class="field"><label>提出角色</label><select id="pendingRole">' +
+          roles.map(r => '<option value="' + r + '"' + (state.pendingUI.role === r ? ' selected' : '') + '>' + (r === 'all' ? '全部角色' : r) + '</option>').join('') +
+        '</select></div>' +
+        '<div class="field search-field">' + I.search + '<input id="pendingQ" placeholder="编号 / 标准 / 条款" value="' + esc(state.pendingUI.q) + '"></div>' +
+        '<button type="button" class="btn primary" data-action="pending-query">查询</button>' +
+        '<span class="toolbar-note">命中 ' + rows.length + ' 条</span>' +
+      '</div>' +
+      '<div class="table-wrap"><table><thead><tr><th>事项编号</th><th>关联标准 / 条款</th><th>缺失说明</th><th>提出专家</th><th>时间</th><th>追踪号</th><th>状态</th><th>操作</th></tr></thead><tbody>' +
+        (rows.length ? rows.map(p =>
+          '<tr><td class="mono">' + p.id + '</td><td><b>' + esc(p.std) + '</b><div class="small">' + esc(p.clause) + '</div></td>' +
+          '<td>' + esc(p.desc) + '</td><td>' + esc(p.role) + ' · ' + esc(p.by) + '</td><td class="mono">' + p.time.slice(5) + '</td>' +
+          '<td class="mono">' + p.trace + '</td>' +
+          '<td>' + pill(p.status, p.status === '待补录' ? 'warn' : (p.status === '已补录' ? 'ok' : 'muted')) + '</td>' +
+          '<td><div class="actions">' +
+            (p.status === '待补录' ? '<button type="button" class="btn link" data-action="supplement" data-id="' + p.id + '"' + (state.perspective === 'guest' ? ' disabled' : '') + '>补录</button><button type="button" class="btn link danger" data-action="close-pending" data-id="' + p.id + '"' + (state.perspective !== 'partyA' ? ' disabled' : '') + '>关闭</button>' : '') +
+            '<button type="button" class="btn link" data-action="view-pending" data-id="' + p.id + '">查看</button>' +
+          '</div></td></tr>'
+        ).join('') : '<tr><td colspan="8"><div class="empty">没有符合条件的补录事项</div></td></tr>') +
+      '</tbody></table></div>' +
+      '<div class="table-foot"><span>共 ' + pending.length + ' 条记录 · 当前显示 ' + rows.length + ' 条</span><span>补录完成后自动回到原评审链路</span></div>' +
+    '</div>';
+}
+
+/* ============ auth ============ */
+function grantsFor(acct) {
+  const g = new Set();
+  const add = (kind, row, perms) => perms.forEach(p => g.add(kind + ':' + row + ':' + p));
+  if (acct === 'partyA') {
+    AGENTS.forEach(a => add('skill', a.id, ['view','chat','export']));
+    domains.forEach(d => add('domain', d.code, ['read','write','export']));
+  } else if (acct === 'geo') {
+    add('skill', 'geo', ['view','chat','export']);
+    ['K0','K1','K2','K4'].forEach(k => add('domain', k, ['read','export']));
+    add('domain', 'K3', ['read']);
+  } else if (acct === 'mining') {
+    add('skill', 'mine', ['view','chat','export']);
+    ['K0','K1','K3','K4'].forEach(k => add('domain', k, ['read','export']));
+    add('domain', 'K2', ['read']);
+  } else if (acct === 'process') {
+    add('skill', 'process', ['view','chat']);
+    ['K2','K3','K4'].forEach(k => add('domain', k, ['read']));
+  } else if (acct === 'safety') {
+    add('skill', 'safety', ['view','chat']);
+    ['K1','K3','K5'].forEach(k => add('domain', k, ['read']));
+  } else if (acct === 'env') {
+    add('skill', 'env', ['view','chat']);
+    ['K3','K5'].forEach(k => add('domain', k, ['read']));
+  } else {
+    add('skill', 'geo', ['view']);
+    add('skill', 'mine', ['view']);
+    ['K0','K3'].forEach(k => add('domain', k, ['read']));
+  }
+  return g;
+}
+function draftFor(acct) {
+  if (!DRAFTS[acct]) DRAFTS[acct] = new Set(SAVED[acct] || grantsFor(acct));
+  return DRAFTS[acct];
+}
+function matrixRow(kind, row, label, perms, disabled) {
+  const draft = draftFor(state.authAccount);
+  return '<tr><td>' + esc(label) + '</td>' + perms.map(p =>
+    '<td><input type="checkbox" class="auth-check" data-kind="' + kind + '" data-row="' + row + '" data-perm="' + p + '"' +
+    (draft.has(kind + ':' + row + ':' + p) ? ' checked' : '') + (disabled ? ' disabled' : '') + '></td>'
+  ).join('') + '</tr>';
+}
+function viewAuth() {
+  const acct = ACCOUNTS.find(a => a.id === state.authAccount) || ACCOUNTS[0];
+  const disabled = state.perspective !== 'partyA';
+  return pageHead('ACCESS CONTROL', '访问授权', '按账号配置技能席位与知识域权限；授权变更会写入操作流水，可随时恢复默认。',
+      '<button type="button" class="btn" data-action="auth-reset"' + (disabled ? ' disabled' : '') + '>恢复默认</button><button type="button" class="btn primary" data-action="auth-save"' + (disabled ? ' disabled' : '') + '>保存授权</button>') +
+    perspectiveBanner() +
+    '<div class="auth-layout">' +
+      '<div class="panel">' +
+        '<div class="panel-head"><div class="panel-title">账号与角色</div><span class="panel-sub">' + ACCOUNTS.length + ' 个账号</span></div>' +
+        '<div class="account-list">' + ACCOUNTS.map(a =>
+          '<button type="button" class="account-item ' + (state.authAccount === a.id ? 'active' : '') + '" data-action="auth-account" data-account="' + a.id + '">' +
+          '<span class="avatar">' + a.short + '</span><span class="acc-main"><b>' + a.name + '</b><small>' + a.person + ' · ' + a.desc + '</small></span>' +
+          '<span class="acc-count">' + draftFor(a.id).size + '</span></button>'
+        ).join('') + '</div>' +
+      '</div>' +
+      '<div class="panel">' +
+        '<div class="matrix-head"><div><h3>' + acct.name + '</h3><p>' + acct.person + ' · ' + acct.desc + '</p></div>' + (disabled ? pill('只读', 'muted') : pill('可编辑', 'ok')) + '</div>' +
+        '<div class="matrix-block"><h4>技能席位</h4><table class="matrix"><thead><tr><th>席位</th><th>查看</th><th>对话</th><th>导出</th></tr></thead><tbody>' +
+          AGENTS.map(a => matrixRow('skill', a.id, a.code + ' · ' + a.name, ['view','chat','export'], disabled)).join('') +
+        '</tbody></table></div>' +
+        '<div class="matrix-block"><h4>知识域</h4><table class="matrix"><thead><tr><th>知识域</th><th>读取</th><th>写入</th><th>导出</th></tr></thead><tbody>' +
+          domains.map(d => matrixRow('domain', d.code, d.code + ' · ' + d.name, ['read','write','export'], disabled)).join('') +
+        '</tbody></table></div>' +
+        '<div class="matrix-foot"><span>勾选后点击保存生效；K5 私有域的写入权限只对甲方主账号开放。</span>' +
+          '<div class="btns"><button type="button" class="btn" data-action="auth-reset"' + (disabled ? ' disabled' : '') + '>恢复默认</button><button type="button" class="btn primary" data-action="auth-save"' + (disabled ? ' disabled' : '') + '>保存授权</button></div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+}
+
+/* ============ domains ============ */
+function domainToggle(d) {
+  const dis = state.perspective === 'guest' || (state.perspective === 'partyB' && d.code === 'K5') || (d.reserved && state.perspective !== 'partyA');
+  return '<label class="switch"><input type="checkbox" data-domain-toggle="' + d.code + '"' + (d.enabled ? ' checked' : '') + (dis ? ' disabled' : '') + '><span></span></label>';
+}
+function domainEditDisabled(d) {
+  if (state.perspective === 'guest') return true;
+  if (d.code === 'K5' && state.perspective !== 'partyA') return true;
+  if (d.reserved && !d.enabled) return true;
+  return false;
+}
+function domainCard(d) {
+  const editDis = domainEditDisabled(d);
+  return '<article class="domain ' + (d.enabled ? '' : 'off') + '">' +
+    '<div class="domain-top"><span class="code-badge">' + d.code + '</span>' +
+      (d.reserved ? pill('预留位', 'muted') : pill(d.writable === '仅甲方' ? '甲方专属' : '基础域', d.writable === '仅甲方' ? 'copper' : 'ok')) +
+      domainToggle(d) + '</div>' +
+    '<div class="domain-name-row"><h3>' + esc(d.name) + '</h3>' + I.lock + '</div>' +
+    '<div class="meta-row"><span class="meta-key">角色域</span>' + d.roles.map(r => '<span class="role-tag">' + r + '</span>').join('') + '</div>' +
+    '<div class="meta-row"><span class="meta-key">可写性</span>' + pill(d.writable, d.writable === '仅甲方' ? 'copper' : 'muted') + '</div>' +
+    '<div class="domain-note">' + esc(d.note) + '</div>' +
+    '<div class="domain-foot"><span>收录 ' + d.docs + ' 部 · 切片 ' + fmt(d.slices) + '</span>' +
+      '<button type="button" class="btn link" data-action="domain-edit" data-code="' + d.code + '"' + (editDis ? ' disabled' : '') + '>' + (d.reserved && !d.enabled ? '启用后调整' : '调整') + '</button></div>' +
+    '</article>';
+}
+function viewDomains() {
+  const base = domains.filter(d => !d.reserved);
+  const reserved = domains.filter(d => d.reserved);
+  return pageHead('KNOWLEDGE DOMAINS', '知识域配置', '基础域编号与名称只读，角色范围、可写性和备注可调整；预留位需先启用再绑定角色。') +
+    banner('K0–K5 为固定基础域，编号和名称不允许改动；K6、K7 为预留扩展位。每个知识域可以独立停用，停用后立即退出检索范围。') +
+    perspectiveBanner() +
+    '<div class="section-head"><h2>基础域</h2><p>K0 – K5 · 编号与名称锁定</p><div class="line"></div></div>' +
+    '<div class="domain-grid">' + base.map(domainCard).join('') + '</div>' +
+    '<div class="section-head"><h2>扩展位</h2><p>K6 / K7 · 启用前需确认角色域</p><div class="line"></div></div>' +
+    '<div class="domain-grid" style="grid-template-columns:repeat(2,1fr)">' + reserved.map(domainCard).join('') + '</div>' +
+    '<div class="section-head"><h2>子域</h2><p>挂在基础域下的专项切片，可独立开关</p><div class="line"></div></div>' +
+    '<div class="sub-grid">' + subdomains.map(s =>
+      '<article class="sub-domain"><div class="sub-main"><b>' + s.code + ' · ' + s.name + '</b><small>父域 ' + s.parent + ' · ' + s.desc + '</small></div>' +
+      '<label class="switch" style="margin-left:0"><input type="checkbox" data-sub-toggle="' + s.code + '"' + (s.enabled ? ' checked' : '') + (state.perspective === 'guest' ? ' disabled' : '') + '><span></span></label></article>'
+    ).join('') + '</div>';
+}
+
+/* ============ docs ============ */
+function docFiltered() {
+  const ui = state.docUI;
+  const q = ui.q.trim().toLowerCase();
+  return docs.filter(d =>
+    (ui.cat === 'all' || d.cat === ui.cat) &&
+    (ui.status === 'all' || d.status === ui.status) &&
+    (!q || [d.id, d.std, d.name, d.file].join(' ').toLowerCase().includes(q)));
+}
+function viewDocs() {
+  const rows = docFiltered();
+  const ingested = docs.filter(d => d.ingest === '已入库').length;
+  const cats = ['all','K0','K1','K2','K3','K4','K5'];
+  const canWrite = state.perspective !== 'guest';
+  return pageHead('STANDARD LIBRARY', '标准文库', '标准著录、原件挂接、解析入库与换版在同一条链路上完成；原始文件保持只读。',
+      '<button type="button" class="btn primary" data-action="add-doc"' + (canWrite ? '' : ' disabled') + '>' + I.plus + '新增著录</button>') +
+    '<div class="summary-row">' +
+      '<span class="summary-chip">标准总数 <b>' + docs.length + '</b></span>' +
+      '<span class="summary-chip">已入库 <b>' + ingested + '</b></span>' +
+      '<span class="summary-chip">解析中 <b>' + docs.filter(d => d.ingest === '解析中').length + '</b></span>' +
+      '<span class="summary-chip">待换版 <b>' + docs.filter(d => d.status === '待换版').length + '</b></span>' +
+    '</div>' +
+    perspectiveBanner() +
+    '<div class="panel">' +
+      '<div class="toolbar">' +
+        '<div class="field"><label>类目</label><select id="docCat">' +
+          cats.map(c => '<option value="' + c + '"' + (state.docUI.cat === c ? ' selected' : '') + '>' + (c === 'all' ? '全部类目' : c) + '</option>').join('') +
+        '</select></div>' +
+        '<div class="field"><label>版本状态</label><select id="docStatus">' +
+          ['all:全部状态','现行:现行','待换版:待换版','待审核:待审核'].map(s => { const p = s.split(':'); return '<option value="' + p[0] + '"' + (state.docUI.status === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') +
+        '</select></div>' +
+        '<div class="field search-field">' + I.search + '<input id="docQ" placeholder="档号 / 标准号 / 名称" value="' + esc(state.docUI.q) + '"></div>' +
+        '<button type="button" class="btn primary" data-action="doc-query">查询</button>' +
+        '<span class="toolbar-note">显示 ' + rows.length + ' / ' + docs.length + ' 条</span>' +
+      '</div>' +
+      '<div class="table-wrap"><table><thead><tr><th>档号</th><th>标准名称</th><th>标准号</th><th>类目</th><th>版本</th><th>原件</th><th>入库状态</th><th>更新</th><th>操作</th></tr></thead><tbody>' +
+        (rows.length ? rows.map(d =>
+          '<tr><td class="mono">' + d.id + '</td>' +
+          '<td class="doc-name"><b>' + esc(d.name) + '</b><div class="small">' + esc(d.note || '') + '</div></td>' +
+          '<td class="mono">' + d.std + '</td><td><span class="chip">' + d.cat + '</span></td>' +
+          '<td>' + pill(d.status, d.status === '现行' ? 'ok' : (d.status === '待换版' ? 'warn' : 'muted')) + '</td>' +
+          '<td><span class="file-cell" title="' + esc(d.file) + '">' + esc(d.file) + '</span></td>' +
+          '<td>' + pill(d.ingest, d.ingest === '已入库' ? 'ok' : (d.ingest === '解析中' ? 'info' : 'muted')) + '</td>' +
+          '<td class="mono">' + d.updated + '</td>' +
+          '<td class="doc-actions"><div class="actions">' +
+            '<button type="button" class="btn link" data-action="detail-doc" data-id="' + d.id + '">详情</button>' +
+            '<button type="button" class="btn link" data-action="slices-doc" data-id="' + d.id + '">切片</button>' +
+            '<button type="button" class="btn link" data-action="version-doc" data-id="' + d.id + '"' + (canWrite ? '' : ' disabled') + '>换版</button>' +
+            '<button type="button" class="btn link" data-action="parse-doc" data-id="' + d.id + '"' + (canWrite && d.ingest !== '解析中' ? '' : ' disabled') + '>解析</button>' +
+            '<button type="button" class="btn link" data-action="upload-doc" data-id="' + d.id + '"' + (canWrite ? '' : ' disabled') + '>上传</button>' +
+            '<button type="button" class="btn link" data-action="edit-doc" data-id="' + d.id + '"' + (canWrite ? '' : ' disabled') + '>编辑</button>' +
+          '</div></td></tr>'
+        ).join('') : '<tr><td colspan="9"><div class="empty">' + I.file + '没有符合条件的标准</div></td></tr>') +
+      '</tbody></table></div>' +
+      '<div class="table-foot"><span>共 ' + docs.length + ' 条著录 · 当前显示 ' + rows.length + ' 条</span><span>原件目录只读，换版生成新版本号</span></div>' +
+    '</div>';
+}
+
+/* ============ exceptions ============ */
+function exFiltered() {
+  const ui = state.exUI;
+  const q = ui.q.trim().toLowerCase();
+  return exceptions.filter(e =>
+    (ui.stage === 'all' || e.stage === ui.stage) &&
+    (ui.status === 'all' || e.status === ui.status) &&
+    (!q || [e.id, e.doc, e.file, e.reason].join(' ').toLowerCase().includes(q)));
+}
+function pipelineHtml(stage) {
+  const order = ['抽取','切片','向量化'];
+  const idx = order.indexOf(stage);
+  return '<span class="pipeline">' + order.map((s, i) => '<i class="' + (i < idx ? 'done' : (i === idx ? 'fail' : '')) + '" title="' + s + '"></i>').join('') + '<span class="pipeline-label">' + stage + '</span></span>';
+}
+function viewExceptions() {
+  const rows = exFiltered();
+  const stages = [['all','全部',exceptions.length],['抽取','抽取',exceptions.filter(e => e.stage === '抽取').length],['切片','切片',exceptions.filter(e => e.stage === '切片').length],['向量化','向量化',exceptions.filter(e => e.stage === '向量化').length]];
+  const canWrite = state.perspective !== 'guest';
+  return pageHead('PIPELINE QUEUE', '异常队列', '抽取、切片、向量化任一段连续三次失败即进入待处理队列；原始文件保持只读，不会移动。') +
+    banner('处置方式有两种：重新入队会从失败的那一段继续；转人工会把文档、失败原因和追踪号一起交给资料组。') +
+    '<div class="panel" style="padding:16px 18px;margin-bottom:14px"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+      '<div class="seg">' + stages.map(s => '<button type="button" class="' + (state.exUI.stage === s[0] ? 'on' : '') + '" data-action="ex-stage" data-stage="' + s[0] + '">' + s[1] + '<span class="n">' + s[2] + '</span></button>').join('') + '</div>' +
+      '<div class="field"><label>处置状态</label><select id="exStatus">' +
+        ['all:全部状态','待处理:待处理','重试中:重试中','已转人工:已转人工'].map(s => { const p = s.split(':'); return '<option value="' + p[0] + '"' + (state.exUI.status === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') +
+      '</select></div>' +
+      '<div class="field search-field">' + I.search + '<input id="exQ" placeholder="文档 / 原件 / 追踪号" value="' + esc(state.exUI.q) + '"></div>' +
+      '<button type="button" class="btn primary" data-action="ex-query">查询</button>' +
+      '<span class="toolbar-note" style="margin-left:auto">当前展示 ' + rows.length + ' 件</span>' +
+    '</div></div>' +
+    '<div class="ex-list">' + (rows.length ? rows.map(e =>
+      '<article class="ex-card">' +
+        '<div class="ex-stripe" style="background:' + (e.stage === '抽取' ? '#b0453c' : (e.stage === '切片' ? '#b96f32' : '#3f6f8f')) + '"></div>' +
+        '<div class="ex-main"><div class="ex-head"><h3>' + esc(e.doc) + '</h3>' +
+          pill(e.status, e.status === '待处理' ? 'warn' : (e.status === '重试中' ? 'copper' : 'info')) +
+          '<span class="mono">' + e.id + '</span></div>' +
+          '<div class="ex-meta"><span>原件 <b>' + esc(e.file) + '</b></span><span>失败环节 <b>' + e.stage + '</b></span><span>重试 <b>' + e.retry + ' 次</b></span><span>入队 <b>' + e.time + '</b></span>' + pipelineHtml(e.stage) + '</div>' +
+          '<div class="ex-error">' + esc(e.reason) + '</div></div>' +
+        '<div class="ex-actions">' +
+          '<button type="button" class="btn small dark" data-action="ex-retry" data-id="' + e.id + '"' + (canWrite && e.status === '待处理' ? '' : ' disabled') + '>重新入队</button>' +
+          '<button type="button" class="btn small" data-action="ex-manual" data-id="' + e.id + '"' + (canWrite && e.status === '待处理' ? '' : ' disabled') + '>转人工</button>' +
+        '</div>' +
+      '</article>'
+    ).join('') : '<div class="panel"><div class="empty">' + I.check + '当前筛选下没有异常记录</div></div>') + '</div>';
+}
+
+const VIEWS = { overview:viewOverview, ledger:viewLedger, pending:viewPending, auth:viewAuth, domains:viewDomains, docs:viewDocs, exceptions:viewExceptions };
+
+/* ============ shell render ============ */
+function renderNav() {
+  $('#nav').innerHTML = NAV.map(n => {
+    const badge = n.badge ? '<span class="nav-badge">' + n.badge() + '</span>' : '';
+    return '<button type="button" class="nav-item ' + (state.view === n.id ? 'active' : '') + '" data-view="' + n.id + '">' + I[n.icon] + '<span class="label">' + n.label + '</span>' + badge + '</button>';
+  }).join('');
+}
+function renderTopbar() {
+  const p = PERSPECTIVES[state.perspective];
+  $('#accountAvatar').textContent = p.short;
+  $('#accountName').textContent = p.name;
+  $('#accountRole').textContent = p.role;
+  $('#accountMenu').innerHTML = '<div class="popover-title">切换浏览身份</div>' + Object.entries(PERSPECTIVES).map(([id, v]) =>
+    '<button type="button" class="popover-item" data-action="set-perspective" data-perspective="' + id + '">' +
+    '<span class="pi-icon"><span style="font-size:11px;font-weight:700">' + v.short + '</span></span>' +
+    '<span><b class="pi-title">' + v.name + '</b><small class="pi-desc">' + v.role + '</small></span>' +
+    (state.perspective === id ? '<span class="check">✓</span>' : '') + '</button>'
+  ).join('') + '<div class="popover-sep"></div><div style="padding:7px 10px 5px;font-size:10.5px;color:#9aa39d;line-height:1.6">演示模式：身份切换只影响页面权限展示，不会发起真实登录。</div>';
+}
+function render() {
+  const n = NAV.find(x => x.id === state.view) || NAV[0];
+  $('#crumb').innerHTML = '矿策管理台 <span class="sep">/</span> <strong>' + n.label + '</strong>';
+  renderNav();
+  renderTopbar();
+  $('#main').innerHTML = VIEWS[state.view]();
+  document.title = n.label + ' · 矿策';
+}
+function setView(view, scroll) {
+  if (!VIEWS[view]) view = 'overview';
+  state.view = view;
+  if (history.replaceState) history.replaceState(null, '', '#' + view);
+  render();
+  if (scroll !== false) window.scrollTo(0, 0);
+}
+
+/* ============ overlay ============ */
+function showModal(title, body, foot) {
+  $('#modalRoot').innerHTML =
+    '<div class="overlay" data-action="close-modal"></div>' +
+    '<div class="modal" role="dialog" aria-modal="true"><div class="modal-head"><h2>' + title + '</h2><button type="button" class="icon-btn" data-action="close-modal" aria-label="关闭">' + I.x + '</button></div>' +
+    '<div class="modal-body">' + body + '</div>' + (foot ? '<div class="modal-foot">' + foot + '</div>' : '') + '</div>';
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  $('#modalRoot').innerHTML = '';
+  if (!$('#drawerRoot').innerHTML) document.body.style.overflow = '';
+}
+function showDrawer(title, body, foot) {
+  $('#drawerRoot').innerHTML =
+    '<div class="overlay" data-action="close-drawer"></div>' +
+    '<aside class="drawer" role="dialog" aria-modal="true"><div class="drawer-head">' + title +
+    '<button type="button" class="icon-btn drawer-x" data-action="close-drawer" aria-label="关闭">' + I.x + '</button></div>' +
+    '<div class="drawer-body">' + body + '</div>' + (foot ? '<div class="drawer-foot">' + foot + '</div>' : '') + '</aside>';
+  document.body.style.overflow = 'hidden';
+}
+function closeDrawer() {
+  $('#drawerRoot').innerHTML = '';
+  if (!$('#modalRoot').innerHTML) document.body.style.overflow = '';
+}
+function toast(msg, tone) {
+  const t = $('#toast');
+  t.className = tone === 'warn' ? 'warn' : '';
+  t.innerHTML = '<span class="tick">' + (tone === 'warn' ? '!' : '✓') + '</span><span>' + esc(msg) + '</span>';
+  requestAnimationFrame(() => t.classList.add('show'));
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+function closePopovers() { $$('.popover').forEach(p => p.classList.remove('open')); }
+function togglePop(id) {
+  const el = $('#' + id);
+  const open = el.classList.contains('open');
+  closePopovers();
+  if (!open) el.classList.add('open');
+}
+
+/* ============ chat ============ */
+function openChat(id) {
+  const a = AGENTS.find(x => x.id === id);
+  if (!a) return;
+  state.chat = { agentId:id, messages:[] };
+  if (a.status === 'online') {
+    state.chat.messages.push({ role:'bot', text:'你好，我是' + a.name + '。当前是界面演示会话，尚未连接推理服务；可以先用下面的示例问题体验交互。', demo:true });
+  }
+  const status = a.status === 'online' ? pill('已上线', 'ok') : (a.status === 'building' ? pill('装配中', 'warn') : pill('规划中', 'muted'));
+  const title = '<div><div class="drawer-kicker">' + a.code + ' · ' + a.en + '</div><h2>' + a.name + '</h2></div>' + status;
+  const body = '<div id="chatMsgs">' + chatHtml() + '</div>';
+  const foot = (a.status === 'online' && state.perspective !== 'guest')
+    ? '<div class="chat-input"><input id="chatInput" placeholder="输入问题，回车发送…" autocomplete="off"><button type="button" class="btn primary" data-action="send-chat">发送</button></div>'
+    : '<div class="chat-input"><input disabled placeholder="' + (a.status === 'online' ? '只读访客不可发送消息' : '该席位尚未开放会话') + '"><button type="button" class="btn" disabled>发送</button></div>';
+  showDrawer(title, body, foot);
+  setTimeout(() => { const box = $('.drawer-body'); if (box) box.scrollTop = box.scrollHeight; }, 30);
+}
+function chatHtml() {
+  const a = AGENTS.find(x => x.id === state.chat.agentId);
+  if (!a) return '';
+  if (a.status !== 'online') {
+    return '<div class="assembly-panel"><div>' + pill('装配中', 'warn') + '</div><h3>' + a.name + ' 尚未开放</h3><p>' + esc(a.desc) + '</p>' +
+      '<div class="check-list">' + (a.missing || []).map(m => '<div><span class="check-dot"></span>' + esc(m) + '</div>').join('') + '</div>' +
+      banner('完成五项准入校验后，席位会自动出现在这里并开放会话。') + '</div>';
+  }
+  let html = '<div class="chat-meta">知识范围 ' + a.kbs.map(k => '<span class="chip">' + k + '</span>').join(' ') + ' · 准入 ' + a.checks + ' / 5</div>';
+  const hasUser = state.chat.messages.some(m => m.role === 'user');
+  if (!hasUser && a.openers && state.perspective !== 'guest') {
+    html += '<div class="suggest-row">' + a.openers.map(q => '<button type="button" class="suggest" data-action="chat-suggest" data-text="' + esc(q) + '">' + esc(q) + '</button>').join('') + '</div>';
+  }
+  html += state.chat.messages.map(m => '<div class="msg ' + (m.role === 'user' ? 'user' : 'bot') + '">' + (m.role === 'bot' && m.demo ? '<span class="tag">演示</span>' : '') + esc(m.text).replace(/\n/g, '<br>') + '</div>').join('');
+  return html;
+}
+function renderChat() {
+  const box = $('#chatMsgs');
+  if (!box) return;
+  box.innerHTML = chatHtml();
+  const body = $('.drawer-body');
+  if (body) body.scrollTop = body.scrollHeight;
+}
+function sendChat() {
+  const a = AGENTS.find(x => x.id === state.chat.agentId);
+  if (!a || a.status !== 'online') return;
+  if (state.perspective === 'guest') { toast('只读访客不可发送消息', 'warn'); return; }
+  const input = $('#chatInput');
+  const q = input ? input.value.trim() : '';
+  if (!q) return;
+  state.chat.messages.push({ role:'user', text:q });
+  input.value = '';
+  renderChat();
+  setTimeout(() => {
+    state.chat.messages.push({ role:'bot', text:demoReply(a, q), demo:true });
+    renderChat();
+  }, 750);
+}
+function demoReply(a, q) {
+  const base = '（演示回复）已收到你的问题：“' + q.slice(0, 60) + '”。';
+  if (a.id === 'geo' && /资源量|块段|储量/.test(q)) return base + ' 正式接入后，我会先核对估算方法、块段划分与参数来源，再按 GB/T 17766-2020 的分类口径给出条款级引用。';
+  if (a.id === 'mine' && /边坡/.test(q)) return base + ' 正式接入后，我会核对最终边坡角的岩体强度、结构面组合与稳定性计算，并对照 GB 16423-2020 的相关要求。';
+  return base + ' 当前页面为界面演示，未连接推理服务；接入 8720 后端后，回答会附带来源条款、切片编号和追踪号。';
+}
+
+/* ============ forms ============ */
+function openDocModal(id) {
+  if (state.perspective === 'guest') { toast('只读访客不可新增或编辑著录', 'warn'); return; }
+  const d = id ? docs.find(x => x.id === id) : null;
+  const cats = [['K0','K0 · 地质勘查与资源储量'],['K1','K1 · 矿山开采与安全规程'],['K2','K2 · 选矿与技术经济'],['K3','K3 · 项目评审与报告编制'],['K4','K4 · 专家评审意见库'],['K5','K5 · 甲方私有资料']];
+  showModal(d ? '编辑著录' : '新增标准著录',
+    '<form id="docForm" data-id="' + (d ? d.id : '') + '"><div class="form-grid">' +
+      '<div class="form-row"><label>标准号 *</label><input class="input" name="std" required value="' + esc(d ? d.std : '') + '" placeholder="例如 GB/T 17766-2020"></div>' +
+      '<div class="form-row"><label>标准名称 *</label><input class="input" name="name" required value="' + esc(d ? d.name : '') + '" placeholder="标准全称"></div>' +
+      '<div class="form-row"><label>类目</label><select class="input" name="cat">' + cats.map(c => '<option value="' + c[0] + '"' + (d && d.cat === c[0] ? ' selected' : '') + '>' + c[1] + '</option>').join('') + '</select></div>' +
+      '<div class="form-row"><label>版本</label><input class="input" name="version" value="' + esc(d ? d.version : '') + '" placeholder="例如 2020 版"></div>' +
+      '<div class="form-row"><label>档号</label><input class="input" name="docId" value="' + esc(d ? d.id : '') + '" ' + (d ? 'readonly' : '') + ' placeholder="留空自动生成"></div>' +
+      '<div class="form-row"><label>原件文件名</label><input class="input" name="file" value="' + esc(d ? d.file : '') + '" placeholder="例如 gbt17766-2020.pdf"></div>' +
+      '<div class="form-row full"><label>备注</label><textarea class="input" name="note" placeholder="著录说明、适用范围、换版备注">' + esc(d ? (d.note || '') : '') + '</textarea></div>' +
+    '</div></form>',
+    '<button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary" form="docForm">' + (d ? '保存修改' : '创建著录') + '</button>');
+}
+function openVersionModal(id) {
+  const d = docs.find(x => x.id === id);
+  if (!d) return;
+  showModal('登记换版',
+    '<form id="versionForm" data-id="' + d.id + '"><div class="form-grid">' +
+      '<div class="form-row"><label>当前版本</label><input class="input" value="' + esc(d.version) + '" readonly></div>' +
+      '<div class="form-row"><label>新版本 *</label><input class="input" name="version" required placeholder="例如 2025 版"></div>' +
+      '<div class="form-row full"><label>换版说明</label><textarea class="input" name="note" placeholder="换版原因、主要变化"></textarea></div>' +
+      '<div class="form-row full"><div class="help">保存后版本状态变为「待审核」，重新解析成功后才回到「现行」。</div></div>' +
+    '</div></form>',
+    '<button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary" form="versionForm">确认换版</button>');
+}
+function openUploadModal(id) {
+  const d = docs.find(x => x.id === id);
+  if (!d) return;
+  showModal('上传原件',
+    '<form id="uploadForm" data-id="' + d.id + '"><div class="form-grid">' +
+      '<div class="form-row full"><label>目标标准</label><input class="input" value="' + esc(d.std + ' · ' + d.name) + '" readonly></div>' +
+      '<div class="form-row full"><label>选择文件 *</label><input class="input" type="file" name="file" accept=".pdf,.doc,.docx,.txt" required></div>' +
+      '<div class="form-row full"><div class="help">演示环境只记录文件名并更新入库状态，不会真正上传或覆盖原件。正式版由后端写入只读原件目录。</div></div>' +
+    '</div></form>',
+    '<button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary" form="uploadForm">登记原件</button>');
+}
+function openSupplement(id) {
+  if (state.perspective === 'guest') { toast('只读访客不可提交补录', 'warn'); return; }
+  const p = pending.find(x => x.id === id);
+  if (!p) return;
+  showModal('补录说明',
+    '<form id="pendingForm" data-id="' + p.id + '"><div class="form-grid">' +
+      '<div class="form-row full"><div class="detail-grid" style="margin:0">' +
+        '<div class="detail-item"><span>关联标准</span><b>' + esc(p.std) + ' · ' + esc(p.clause) + '</b></div>' +
+        '<div class="detail-item"><span>缺失说明</span><b>' + esc(p.desc) + '</b></div>' +
+      '</div></div>' +
+      '<div class="form-row full"><label>补录说明 *</label><textarea class="input" name="note" required placeholder="说明补充了什么依据、放在哪个条款下"></textarea></div>' +
+      '<div class="form-row full"><label>附件（可选）</label><input class="input" type="file" name="file"></div>' +
+    '</div></form>',
+    '<button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary" form="pendingForm">提交补录</button>');
+}
+function openManualModal(id) {
+  const e = exceptions.find(x => x.id === id);
+  if (!e) return;
+  showModal('转人工处理',
+    '<form id="manualForm" data-id="' + e.id + '"><div class="form-grid">' +
+      '<div class="form-row full"><div class="detail-grid" style="margin:0">' +
+        '<div class="detail-item"><span>文档</span><b>' + esc(e.doc) + '</b></div>' +
+        '<div class="detail-item"><span>失败环节</span><b>' + e.stage + ' · 重试 ' + e.retry + ' 次</b></div>' +
+      '</div></div>' +
+      '<div class="form-row"><label>指派给 *</label><select class="input" name="assignee" required><option value="资料组 · 张工">资料组 · 张工</option><option value="平台运维 · 刘工">平台运维 · 刘工</option><option value="解析服务组">解析服务组</option></select></div>' +
+      '<div class="form-row"><label>优先级</label><select class="input" name="priority"><option>普通</option><option>较高</option><option>紧急</option></select></div>' +
+      '<div class="form-row full"><label>处理说明</label><textarea class="input" name="note" placeholder="补充线索，例如加密口令、异常页码"></textarea></div>' +
+    '</div></form>',
+    '<button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary" form="manualForm">确认转人工</button>');
+}
+function openDomainModal(code) {
+  const d = domains.find(x => x.code === code);
+  if (!d) return;
+  if (domainEditDisabled(d)) { toast('当前身份不可编辑该知识域', 'warn'); return; }
+  const allRoles = ['地质','采矿','选矿','安全','环保','评估','甲方','全部'];
+  showModal('调整知识域 · ' + d.code,
+    '<form id="domainForm" data-code="' + d.code + '"><div class="form-grid">' +
+      '<div class="form-row full"><label>名称（只读）</label><input class="input" value="' + esc(d.name) + '" readonly></div>' +
+      '<div class="form-row full"><label>角色域</label><div class="check-chips">' +
+        allRoles.map(r => '<label class="check-chip"><input type="checkbox" name="roles" value="' + r + '"' + (d.roles.includes(r) ? ' checked' : '') + '>' + r + '</label>').join('') +
+      '</div></div>' +
+      '<div class="form-row"><label>可写性</label><select class="input" name="writable"><option' + (d.writable === '共用' ? ' selected' : '') + '>共用</option><option' + (d.writable === '仅甲方' ? ' selected' : '') + '>仅甲方</option></select></div>' +
+      '<div class="form-row full"><label>备注</label><input class="input" name="note" value="' + esc(d.note) + '"></div>' +
+    '</div></form>',
+    '<button type="button" class="btn" data-action="close-modal">取消</button><button type="submit" class="btn primary" form="domainForm">保存调整</button>');
+}
+
+/* ============ drawers ============ */
+function openLedgerDetail(trace) {
+  const l = ledger.find(x => x.trace === trace);
+  if (!l) return;
+  const payload = { trace:l.trace, time:l.time, actor:l.actor, type:l.type, action:l.verb, target:l.target, result:l.result, source:'web-console-demo' };
+  showDrawer('<div><div class="drawer-kicker">AUDIT DETAIL</div><h2>' + l.trace + '</h2></div>',
+    '<div class="detail-grid">' +
+      '<div class="detail-item"><span>时间</span><b>' + l.time + '</b></div>' +
+      '<div class="detail-item"><span>操作者</span><b>' + esc(l.actor) + '</b></div>' +
+      '<div class="detail-item"><span>动作</span><b>' + esc(l.verb) + '</b></div>' +
+      '<div class="detail-item"><span>对象</span><b>' + esc(l.target) + '</b></div>' +
+      '<div class="detail-item"><span>类型</span><b>' + l.type + '</b></div>' +
+      '<div class="detail-item"><span>结果</span><b>' + l.result + '</b></div>' +
+    '</div><div class="detail-block"><h4>原始记录</h4><pre class="code-block">' + esc(JSON.stringify(payload, null, 2)) + '</pre></div>',
+    '<button type="button" class="btn" data-action="close-drawer">关闭</button>');
+}
+function openPendingDetail(id) {
+  const p = pending.find(x => x.id === id);
+  if (!p) return;
+  showDrawer('<div><div class="drawer-kicker">SUPPLEMENT ITEM</div><h2>' + p.id + '</h2></div>' + pill(p.status, p.status === '待补录' ? 'warn' : (p.status === '已补录' ? 'ok' : 'muted')),
+    '<div class="detail-grid">' +
+      '<div class="detail-item"><span>关联标准</span><b>' + esc(p.std) + '</b></div>' +
+      '<div class="detail-item"><span>条款线索</span><b>' + esc(p.clause) + '</b></div>' +
+      '<div class="detail-item"><span>提出专家</span><b>' + esc(p.role) + ' · ' + esc(p.by) + '</b></div>' +
+      '<div class="detail-item"><span>提出时间</span><b>' + p.time + '</b></div>' +
+      '<div class="detail-item"><span>追踪号</span><b>' + p.trace + '</b></div>' +
+      '<div class="detail-item"><span>状态</span><b>' + p.status + '</b></div>' +
+    '</div><div class="detail-block"><h4>缺失说明</h4><p>' + esc(p.desc) + '</p></div>' +
+    (p.supplement ? '<div class="detail-block"><h4>补录说明</h4><p>' + esc(p.supplement) + '</p></div>' : '') +
+    '<div class="detail-block">' + banner('补录完成后，原会话会重新执行引用校验；追踪号保持不变。', true) + '</div>',
+    '<button type="button" class="btn" data-action="close-drawer">关闭</button>' + (p.status === '待补录' ? '<button type="button" class="btn primary" data-action="supplement" data-id="' + p.id + '">去补录</button>' : ''));
+}
+function viewDoc(id) {
+  const d = docs.find(x => x.id === id);
+  if (!d) return;
+  showDrawer('<div><div class="drawer-kicker">' + d.id + '</div><h2>' + esc(d.name) + '</h2></div>' + pill(d.ingest, d.ingest === '已入库' ? 'ok' : (d.ingest === '解析中' ? 'info' : 'muted')),
+    '<div class="detail-grid">' +
+      '<div class="detail-item"><span>标准号</span><b>' + d.std + '</b></div>' +
+      '<div class="detail-item"><span>类目</span><b>' + d.cat + '</b></div>' +
+      '<div class="detail-item"><span>版本</span><b>' + d.version + ' · ' + d.status + '</b></div>' +
+      '<div class="detail-item"><span>原件</span><b>' + esc(d.file) + '</b></div>' +
+      '<div class="detail-item"><span>切片数</span><b>' + fmt(d.slices) + '</b></div>' +
+      '<div class="detail-item"><span>最近更新</span><b>' + d.updated + '</b></div>' +
+    '</div><div class="detail-block"><h4>著录说明</h4><p>' + esc(d.note || '暂无备注') + '</p></div>' +
+    '<div class="detail-block"><h4>解析链路</h4><p>原件只读 → 抽取正文 → 结构切片 → 向量化 → 写入 ' + d.cat + '。入库成功后切片才进入检索范围。</p></div>',
+    '<button type="button" class="btn" data-action="close-drawer">关闭</button><button type="button" class="btn primary" data-action="slices-doc" data-id="' + d.id + '">查看切片</button>');
+}
+function viewSlices(id) {
+  const d = docs.find(x => x.id === id);
+  if (!d) return;
+  const samples = [
+    ['第 3.1 节','适用范围与术语定义。本节说明标准适用的矿种、阶段和对象，并给出资源量估算相关术语的边界。'],
+    ['第 4.2 节','勘查阶段划分。按预查、普查、详查、勘探四个阶段说明工作程度与提交成果的对应关系。'],
+    ['第 5.3 节','资源量分类与转换。明确不同类型资源量的地质可靠程度与经济意义，以及转换所需的地质依据。'],
+    ['第 6.1 节','采样与测试要求。规定采样方法、样品长度、内外检比例及质量评定的基本要求。'],
+    ['附录 A','报告编制提纲。列出正文、附图、附表与附件的完整性要求，供评审逐项核对。']
+  ];
+  showDrawer('<div><div class="drawer-kicker">SLICE PREVIEW · ' + d.cat + '</div><h2>' + esc(d.name) + '</h2></div>',
+    banner('以下为演示切片，未载入正式标准正文；接入后端后会显示真实条款、字符数与向量编号。', true) +
+    '<div class="detail-block" style="margin-top:0"><h4>切片目录 · 共 ' + fmt(d.slices || 5) + ' 条</h4></div>' +
+    samples.map((s, i) => '<div class="slice-card"><div class="slice-head"><span class="mono">#' + String(i + 1).padStart(3, '0') + '</span><span class="chip">' + s[0] + '</span></div><p>' + s[1] + '</p><div class="slice-foot">字符 ' + (280 + i * 47) + ' · 来源 ' + d.std + '</div></div>').join(''),
+    '<button type="button" class="btn" data-action="close-drawer">关闭</button>');
+}
+
+/* ============ action handlers ============ */
+function handleAction(action, el) {
+  switch (action) {
+    case 'refresh':
+      state.lastRefresh = nowLabel();
+      render();
+      toast('页面状态已刷新');
+      break;
+    case 'go':
+      setView(el.dataset.view);
+      closePopovers();
+      break;
+    case 'toggle-notif':
+      togglePop('notifMenu');
+      break;
+    case 'toggle-account':
+      togglePop('accountMenu');
+      break;
+    case 'set-perspective': {
+      const p = el.dataset.perspective;
+      if (!PERSPECTIVES[p]) return;
+      state.perspective = p;
+      closePopovers();
+      render();
+      toast('已切换为 ' + PERSPECTIVES[p].name);
+      break;
+    }
+    case 'pending-tab':
+      state.pendingUI.tab = el.dataset.tab;
+      state.pendingUI.q = '';
+      render();
+      break;
+    case 'pending-query':
+      state.pendingUI.role = $('#pendingRole').value;
+      state.pendingUI.q = $('#pendingQ').value.trim();
+      render();
+      break;
+    case 'supplement':
+      if (state.perspective === 'guest') { toast('只读访客不可提交补录', 'warn'); return; }
+      openSupplement(el.dataset.id);
+      break;
+    case 'view-pending':
+      openPendingDetail(el.dataset.id);
+      break;
+    case 'close-pending': {
+      const p = pending.find(x => x.id === el.dataset.id);
+      if (!p) return;
+      if (state.perspective !== 'partyA') { toast('只有甲方主账号可以关闭补录事项', 'warn'); return; }
+      showModal('关闭补录事项？', '<p style="margin:0;font-size:13px;line-height:1.7">' + esc(p.id) + ' 将标记为「已关闭」，不再回到原评审链路。该操作会写入操作流水。</p>',
+        '<button type="button" class="btn" data-action="close-modal">取消</button><button type="button" class="btn danger" data-action="do-close-pending" data-id="' + p.id + '">确认关闭</button>');
+      break;
+    }
+    case 'do-close-pending': {
+      const p = pending.find(x => x.id === el.dataset.id);
+      if (p) {
+        p.status = '已关闭';
+        addLedger('补录', '关闭补录事项', p.id);
+        render();
+        toast('已关闭 ' + p.id);
+      }
+      closeModal();
+      break;
+    }
+    case 'ledger-query':
+      state.ledgerUI.q = $('#ledgerQ').value.trim();
+      state.ledgerUI.page = 1;
+      render();
+      break;
+    case 'ledger-page':
+      state.ledgerUI.page = Number(el.dataset.page);
+      render();
+      break;
+    case 'ledger-detail':
+      openLedgerDetail(el.dataset.trace);
+      break;
+    case 'export-ledger':
+      exportLedger();
+      break;
+    case 'auth-account':
+      state.authAccount = el.dataset.account;
+      render();
+      break;
+    case 'auth-save': {
+      if (state.perspective !== 'partyA') { toast('当前身份不可修改授权', 'warn'); return; }
+      const acct = ACCOUNTS.find(a => a.id === state.authAccount);
+      SAVED[state.authAccount] = new Set(draftFor(state.authAccount));
+      addLedger('权限', '保存账号授权', acct ? acct.name : state.authAccount);
+      render();
+      toast('授权已保存，并记入操作流水');
+      break;
+    }
+    case 'auth-reset':
+      if (state.perspective !== 'partyA') { toast('当前身份不可修改授权', 'warn'); return; }
+      DRAFTS[state.authAccount] = new Set(grantsFor(state.authAccount));
+      SAVED[state.authAccount] = new Set(DRAFTS[state.authAccount]);
+      render();
+      toast('已恢复该账号的默认授权');
+      break;
+    case 'domain-edit':
+      openDomainModal(el.dataset.code);
+      break;
+    case 'enable-domain': {
+      const d = domains.find(x => x.code === el.dataset.code);
+      if (d) {
+        d.enabled = true;
+        addLedger('权限', '启用扩展知识域', d.code);
+        render();
+        toast(d.code + ' 已启用，请补充角色域');
+      }
+      closeModal();
+      break;
+    }
+    case 'add-doc':
+      openDocModal();
+      break;
+    case 'edit-doc':
+      openDocModal(el.dataset.id);
+      break;
+    case 'detail-doc':
+      viewDoc(el.dataset.id);
+      break;
+    case 'slices-doc':
+      viewSlices(el.dataset.id);
+      break;
+    case 'version-doc':
+      openVersionModal(el.dataset.id);
+      break;
+    case 'upload-doc':
+      openUploadModal(el.dataset.id);
+      break;
+    case 'doc-query':
+      state.docUI.cat = $('#docCat').value;
+      state.docUI.status = $('#docStatus').value;
+      state.docUI.q = $('#docQ').value.trim();
+      render();
+      break;
+    case 'parse-doc': {
+      if (state.perspective === 'guest') { toast('只读访客不可触发解析', 'warn'); return; }
+      const d = docs.find(x => x.id === el.dataset.id);
+      if (!d || d.ingest === '解析中') return;
+      showModal('重新解析？', '<p style="margin:0;font-size:13px;line-height:1.7">' + esc(d.std) + ' 将重新执行抽取、切片与向量化，现有 ' + fmt(d.slices) + ' 条切片会被替换。原件保持只读。</p>',
+        '<button type="button" class="btn" data-action="close-modal">取消</button><button type="button" class="btn primary" data-action="do-parse" data-id="' + d.id + '">开始解析</button>');
+      break;
+    }
+    case 'do-parse': {
+      const d = docs.find(x => x.id === el.dataset.id);
+      closeModal();
+      if (!d) return;
+      d.ingest = '解析中';
+      d.slices = 0;
+      d.updated = '刚刚';
+      addLedger('文档', '触发解析入库', d.std);
+      render();
+      toast('解析任务已提交');
+      setTimeout(() => {
+        const target = docs.find(x => x.id === el.dataset.id);
+        if (!target) return;
+        target.ingest = '已入库';
+        target.slices = 264;
+        target.updated = '刚刚';
+        if (state.view === 'docs') render();
+        toast(target.std + ' 解析完成，已写入 ' + target.cat);
+      }, 2200);
+      break;
+    }
+    case 'ex-stage':
+      state.exUI.stage = el.dataset.stage;
+      render();
+      break;
+    case 'ex-query':
+      state.exUI.status = $('#exStatus').value;
+      state.exUI.q = $('#exQ').value.trim();
+      render();
+      break;
+    case 'ex-retry': {
+      if (state.perspective === 'guest') { toast('只读访客不可操作', 'warn'); return; }
+      const e = exceptions.find(x => x.id === el.dataset.id);
+      if (!e || e.status !== '待处理') return;
+      e.status = '重试中';
+      addLedger('异常', '重新入队', e.id);
+      render();
+      toast('已重新入队，从 ' + e.stage + ' 环节继续');
+      setTimeout(() => {
+        const idx = exceptions.findIndex(x => x.id === el.dataset.id);
+        if (idx > -1) exceptions.splice(idx, 1);
+        if (state.view === 'exceptions') render();
+        toast('重试成功，文档已回到入库流程');
+      }, 1800);
+      break;
+    }
+    case 'ex-manual':
+      openManualModal(el.dataset.id);
+      break;
+    case 'open-chat':
+      openChat(el.dataset.agent);
+      break;
+    case 'close-modal':
+      closeModal();
+      break;
+    case 'close-drawer':
+      closeDrawer();
+      break;
+    case 'send-chat':
+      sendChat();
+      break;
+    case 'chat-suggest': {
+      const input = $('#chatInput');
+      if (input) { input.value = el.dataset.text; sendChat(); }
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+function exportLedger() {
+  if (state.perspective === 'guest') { toast('只读访客不可导出流水', 'warn'); return; }
+  const rows = ledgerFiltered();
+  const header = ['时间','操作者','类型','动作','对象','结果','追踪号'];
+  const lines = [header].concat(rows.map(r => [r.time, r.actor, r.type, r.verb, r.target, r.result, r.trace]));
+  const csv = '\ufeff' + lines.map(line => line.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '操作流水_' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1200);
+  toast('已导出 ' + rows.length + ' 条流水');
+}
+
+/* ============ events ============ */
+document.addEventListener('click', e => {
+  const nav = e.target.closest('.nav-item');
+  if (nav) { setView(nav.dataset.view); return; }
+  const el = e.target.closest('[data-action]');
+  if (!el) {
+    if (!e.target.closest('.pop-wrap')) closePopovers();
+    return;
+  }
+  if (!e.target.closest('.pop-wrap')) closePopovers();
+  handleAction(el.dataset.action, el);
+});
+
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.domainToggle) {
+    const d = domains.find(x => x.code === t.dataset.domainToggle);
+    if (!d) return;
+    if (state.perspective === 'guest' || (state.perspective === 'partyB' && d.code === 'K5') || (d.reserved && state.perspective !== 'partyA')) {
+      t.checked = !t.checked;
+      toast('当前身份不可修改该知识域', 'warn');
+      return;
+    }
+    if (d.reserved && t.checked) {
+      t.checked = false;
+      showModal('启用 ' + d.code + ' 知识域？', '<p style="margin:0;font-size:13px;line-height:1.7">' + esc(d.name) + ' 目前是预留扩展位。启用后需要绑定角色域，检索范围会立即变化。请确认相关标准已完成入库。</p>',
+        '<button type="button" class="btn" data-action="close-modal">取消</button><button type="button" class="btn primary" data-action="enable-domain" data-code="' + d.code + '">确认启用</button>');
+      return;
+    }
+    d.enabled = t.checked;
+    addLedger('权限', d.enabled ? '启用知识域' : '停用知识域', d.code);
+    render();
+    toast(d.code + ' 已' + (d.enabled ? '启用' : '停用'));
+    return;
+  }
+  if (t.dataset.subToggle) {
+    const s = subdomains.find(x => x.code === t.dataset.subToggle);
+    if (!s) return;
+    if (state.perspective === 'guest') { t.checked = !t.checked; toast('只读访客不可操作', 'warn'); return; }
+    s.enabled = t.checked;
+    toast(s.code + ' 已' + (s.enabled ? '启用' : '停用'));
+    return;
+  }
+  if (t.id === 'ledgerRange') { state.ledgerUI.range = t.value; state.ledgerUI.page = 1; render(); return; }
+  if (t.id === 'ledgerType') { state.ledgerUI.type = t.value; state.ledgerUI.page = 1; render(); return; }
+  if (t.id === 'pendingRole') { state.pendingUI.role = t.value; render(); return; }
+  if (t.id === 'docCat') { state.docUI.cat = t.value; render(); return; }
+  if (t.id === 'docStatus') { state.docUI.status = t.value; render(); return; }
+  if (t.id === 'exStatus') { state.exUI.status = t.value; render(); return; }
+  if (t.classList.contains('auth-check')) {
+    const draft = draftFor(state.authAccount);
+    const key = t.dataset.kind + ':' + t.dataset.row + ':' + t.dataset.perm;
+    if (t.checked) draft.add(key); else draft.delete(key);
+  }
+});
+
+document.addEventListener('submit', e => {
+  const f = e.target;
+  e.preventDefault();
+  const fd = new FormData(f);
+  if (f.getAttribute('id') === 'docForm') {
+    const id = f.dataset.id;
+    const std = String(fd.get('std') || '').trim();
+    const name = String(fd.get('name') || '').trim();
+    if (!std || !name) return;
+    if (id) {
+      const d = docs.find(x => x.id === id);
+      if (!d) return;
+      d.std = std; d.name = name; d.cat = String(fd.get('cat')); d.version = String(fd.get('version') || '未标注');
+      d.file = String(fd.get('file') || d.file); d.note = String(fd.get('note') || '');
+      d.updated = '刚刚';
+      addLedger('文档', '更新标准著录', std);
+      toast('著录已更新');
+    } else {
+      let newId = String(fd.get('docId') || '').trim();
+      if (!newId) newId = 'DA-2026-' + String(1000 + docs.length).padStart(4, '0');
+      if (docs.some(x => x.id === newId)) { toast('档号已存在，请换一个', 'warn'); return; }
+      docs.unshift({
+        id: newId, std, name,
+        cat: String(fd.get('cat') || 'K0'),
+        version: String(fd.get('version') || '未标注'),
+        file: String(fd.get('file') || '待上传'),
+        status: '待审核', ingest: '未入库', updated: '刚刚', slices: 0,
+        note: String(fd.get('note') || '')
+      });
+      addLedger('文档', '新增标准著录', std);
+      toast('著录已创建，等待上传原件');
+    }
+    closeModal(); render(); return;
+  }
+  if (f.getAttribute('id') === 'versionForm') {
+    const d = docs.find(x => x.id === f.dataset.id);
+    if (!d) return;
+    d.version = String(fd.get('version') || '').trim();
+    d.status = '待审核';
+    d.ingest = '未入库';
+    d.updated = '刚刚';
+    d.slices = 0;
+    addLedger('文档', '登记标准换版', d.std + ' ' + d.version);
+    closeModal(); render(); toast('换版已登记，等待重新解析');
+    return;
+  }
+  if (f.getAttribute('id') === 'uploadForm') {
+    const d = docs.find(x => x.id === f.dataset.id);
+    const file = fd.get('file');
+    if (!d) return;
+    if (file && file.name) d.file = file.name;
+    d.ingest = '未入库';
+    d.updated = '刚刚';
+    addLedger('文档', '上传标准原件', d.std);
+    closeModal(); render(); toast('原件已登记，等待解析');
+    return;
+  }
+  if (f.getAttribute('id') === 'pendingForm') {
+    const p = pending.find(x => x.id === f.dataset.id);
+    if (!p) return;
+    p.status = '已补录';
+    p.supplement = String(fd.get('note') || '');
+    addLedger('补录', '提交补录说明', p.id);
+    closeModal(); render(); toast('补录已提交，原会话将重新校验引用');
+    return;
+  }
+  if (f.getAttribute('id') === 'manualForm') {
+    const ex = exceptions.find(x => x.id === f.dataset.id);
+    if (!ex) return;
+    ex.status = '已转人工';
+    ex.assignee = String(fd.get('assignee') || '');
+    addLedger('异常', '转人工处理', ex.id);
+    closeModal(); render(); toast('已转给 ' + ex.assignee);
+    return;
+  }
+  if (f.getAttribute('id') === 'domainForm') {
+    const d = domains.find(x => x.code === f.dataset.code);
+    if (!d) return;
+    let roles = fd.getAll('roles').map(String);
+    if (!roles.length) roles = d.roles;
+    if (roles.includes('全部')) roles = ['全部'];
+    d.roles = roles;
+    d.writable = String(fd.get('writable') || d.writable);
+    d.note = String(fd.get('note') || d.note);
+    addLedger('权限', '调整知识域范围', d.code);
+    closeModal(); render(); toast(d.code + ' 配置已保存');
+    return;
+  }
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { closeModal(); closeDrawer(); closePopovers(); return; }
+  if (e.key === 'Enter' && e.target.id === 'chatInput') { e.preventDefault(); sendChat(); return; }
+  if (e.key === 'Enter') {
+    const map = { ledgerQ:'ledger-query', pendingQ:'pending-query', docQ:'doc-query', exQ:'ex-query' };
+    if (map[e.target.id]) { e.preventDefault(); handleAction(map[e.target.id], e.target); }
+  }
+});
+
+/* ============ init ============ */
+(function init() {
+  const hash = (location.hash || '').replace('#', '');
+  if (VIEWS[hash]) state.view = hash;
+  render();
+})();
+</script>
+</body>
+</html>
